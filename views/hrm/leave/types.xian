@@ -41,16 +41,18 @@
               data-heading="Edit leave type"
               data-record="{{json this}}"
             >Edit</button>
-            <form
-              class="inline"
-              method="POST"
-              action="/hrm/leave/types/{{ id }}/delete"
-              data-title="Delete leave type"
-              data-btn="Delete"
-              data-confirm="Delete “{{ name }}”? Types already used in requests cannot be deleted — set them inactive instead."
-            >
-              {{> hrm-csrf}}<button class="btn-danger btn-sm">Delete</button>
-            </form>
+            {{#if @root.isAdmin}}
+              <form
+                class="inline"
+                method="POST"
+                action="/hrm/leave/types/{{ id }}/delete"
+                data-title="Delete leave type"
+                data-btn="Delete"
+                data-confirm="Delete “{{ name }}”? Types already used in requests cannot be deleted — set them inactive instead."
+              >
+                {{> hrm-csrf}}<button class="btn-danger btn-sm">Delete</button>
+              </form>
+            {{/if}}
           </td>
         </tr>
       {{/each}}

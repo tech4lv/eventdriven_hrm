@@ -175,17 +175,19 @@
                 data-record="{{json (attRecord employee.id ../date record)}}"
               >{{#if record}}Edit{{else}}Record{{/if}}</button>
               {{#if record}}
-                <form
-                  class="inline"
-                  method="POST"
-                  action="/hrm/attendance/{{ record.id }}/delete"
-                  data-title="Delete record"
-                  data-btn="Delete"
-                  data-confirm="Delete this attendance record for {{ employee.fullName }}?"
-                >
-                  {{> hrm-csrf}}<button class="btn-danger btn-sm"
-                  >Delete</button>
-                </form>
+                {{#if @root.isAdmin}}
+                  <form
+                    class="inline"
+                    method="POST"
+                    action="/hrm/attendance/{{ record.id }}/delete"
+                    data-title="Delete record"
+                    data-btn="Delete"
+                    data-confirm="Delete this attendance record for {{ employee.fullName }}?"
+                  >
+                    {{> hrm-csrf}}<button class="btn-danger btn-sm"
+                    >Delete</button>
+                  </form>
+                {{/if}}
               {{/if}}
             </td>
           </tr>

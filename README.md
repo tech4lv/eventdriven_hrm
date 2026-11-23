@@ -36,7 +36,10 @@ Access is checked on the server for every route, so typing a URL directly shows 
 |---|---|
 | Default shift | 08:00–17:00, configurable per employee schedule |
 | Late after | Shift start + 10-minute grace (`GRACE_MIN` in `hrmUtils.js`) |
+| Self check-in window | 05:00–17:00 (`SELF_CHECKIN_FROM`/`SELF_CHECKIN_TO` in `hrmUtils.js`) |
 | Default workdays | Monday–Saturday (`1,2,3,4,5,6`), configurable per schedule |
+| Rest days | Sunday by default, set with `HR_REST_DAYS` (e.g. `0` or `0,6`); never counted as leave days |
+| Leave allocations | Vacation 15, Sick 15, Maternity 105, Paternity 7, Emergency 5, Unpaid unlimited |
 | Leave balances | Per employee, per leave type, per calendar year (`entitled` / `used`, `remaining` computed) |
 | Overlapping leave | Refused while another pending or approved leave covers the same dates |
 | Insufficient balance | Filing and approval are both refused when days exceed the remaining balance |
@@ -95,9 +98,10 @@ Settings are read from `.env` in the project folder. Values already set in the s
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PORT` | `3000` | Web server port |
-| `APP_BASE_URL` | `http://localhost:5000` | Public base URL used in password-reset emails |
-| `TRUST_PROXY` | empty | Set only when behind a trusted reverse proxy |
+| `PORT` | `3001` | Web server port |
+| `HOST` | empty | Bind address — set `127.0.0.1` in production behind Nginx |
+| `APP_BASE_URL` | `http://localhost:3001` | Public base URL used in password-reset emails |
+| `TRUST_PROXY` | empty | Set to `1` only when behind the Nginx reverse proxy |
 | `COOKIE_SECURE` | empty | Override secure cookies (defaults to true in production) |
 | `DB_HOST` / `DB_PORT` | `localhost` / `3306` | MySQL host and port |
 | `DB_NAME` | `Rekta` | Database name |
@@ -107,6 +111,8 @@ Settings are read from `.env` in the project folder. Values already set in the s
 | `SESSION_STORE` | `memory` | `memory` for dev, `mysql` persists sessions in the `sessions` table |
 | `SMTP_*` | empty | Optional — emails password-reset links when configured |
 | `PASSWORD_RESET_EXPOSE_LINK` | auto | Show the reset link in the browser when SMTP is not configured (dev only) |
+| `HRM_API_KEY` | empty | Shared secret for `/api/hrm` machine access (`X-API-Key` header) |
+| `HR_REST_DAYS` | `0` | Company-wide rest days, comma-separated (0=Sunday..6=Saturday) |
 
 Never commit `.env`; it is listed in `.gitignore`.
 
@@ -119,7 +125,8 @@ Never commit `.env`; it is listed in `.gitignore`.
 | `npm test` | Runs the `node --test` suite (utils, validators, CSV safety, migration safety, HRM db tests) |
 | `npm run migrate` | Creates the database and missing tables |
 | `npm run hrm:migrate` | Runs the HRM migrations |
-| `npm run hrm:seed` | Seeds demo HRM data and ensures an admin exists |
+| `npm run hrm:seed` | Seeds demo HRM data and ensures an admin exists (dev only — never on production) |
+| `npm run hrm:admin` | Creates an admin user with no demo data (use for production) |
 | `npm run route:list` | Lists every route |
 | `npm run route:cache` | Rebuilds the route cache |
 | `npm run format` | Formats JS and `.xian` templates with Prettier |
@@ -142,4 +149,13 @@ tests/           node:test test files
 ```
 
 The app follows MVC: a request goes to a route, the route's role check runs, the controller reads or writes through the models, and a `.xian` view renders the page.
+
+## Module API & deployment
+
+- **`/api/hrm`** — read-only JSON API for other RektaBuild modules (Payroll,
+  Accounting). Authenticated with the `HRM_API_KEY` env var sent as
+  `X-API-Key`. Full contract: [docs/HRM-API.md](docs/HRM-API.md).
+- **EC2 deployment** (PM2, Nginx, HTTPS, dedicated MySQL):
+  [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). PM2 config: `ecosystem.config.cjs`;
+  Nginx template: `deploy/nginx-hrm.conf`.
 

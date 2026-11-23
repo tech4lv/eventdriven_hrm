@@ -59,16 +59,18 @@
                 data-heading="Edit position"
                 data-record="{{json this}}"
               >Edit</button>
-              <form
-                class="inline"
-                method="POST"
-                action="/hrm/positions/{{ id }}/delete"
-                data-title="Delete position"
-                data-btn="Delete"
-                data-confirm="Delete “{{ title }}”? Positions held by employees can’t be deleted — set them inactive instead."
-              >
-                {{> hrm-csrf}}<button class="btn-danger btn-sm">Delete</button>
-              </form>
+              {{#if @root.isAdmin}}
+                <form
+                  class="inline"
+                  method="POST"
+                  action="/hrm/positions/{{ id }}/delete"
+                  data-title="Delete position"
+                  data-btn="Delete"
+                  data-confirm="Delete “{{ title }}”? Positions held by employees can’t be deleted — set them inactive instead."
+                >
+                  {{> hrm-csrf}}<button class="btn-danger btn-sm">Delete</button>
+                </form>
+              {{/if}}
             </td>
           </tr>
         {{else}}

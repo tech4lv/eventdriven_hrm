@@ -21,6 +21,7 @@
     "test": "node --test tests/hrmUtils.test.js tests/validators.test.js tests/csvSafety.test.js tests/migrationSafety.test.js tests/hrm.db.test.js",
     "hrm:migrate": "node models/hrm/migrate-hrm.js",
     "hrm:seed": "node models/hrm/seed-hrm.js",
+    "hrm:admin": "node models/hrm/create-admin.js",
     "format": "prettier --write \"controllers/**/*.js\" \"models/**/*.js\" \"middleware/**/*.js\" \"routes/**/*.js\" \"*.js\" && prettier --write --plugin=@poliklot/prettier-plugin-handlebars --parser handlebars \"views/**/*.xian\""
   },
   "dependencies": {

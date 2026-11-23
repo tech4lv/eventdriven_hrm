@@ -43,21 +43,37 @@ if (!(await User.findOne({ where: { role: "admin" } }))) {
   await User.create({
     name: "HR Admin",
     email: "admin@rektabuild.local",
-    password: await bcrypt.hash("Admin@12345", 10),
+    password: await bcrypt.hash("Rekta@Build2024", 10),
     role: "admin",
   });
   console.log(
-    "✅ Demo admin: admin@rektabuild.local / Admin@12345  (change this!)",
+    "✅ Demo admin: admin@rektabuild.local / Rekta@Build2024  (change this!)",
   );
 }
 if (!(await User.findOne({ where: { role: "hr_staff" } }))) {
   await User.create({
     name: "HR Staff",
     email: "hr@rektabuild.local",
-    password: await bcrypt.hash("Hr@12345", 10),
+    password: await bcrypt.hash("Rekta@HR2024", 10),
     role: "hr_staff",
   });
-  console.log("✅ Demo hr_staff: hr@rektabuild.local / Hr@12345");
+  console.log("✅ Demo hr_staff: hr@rektabuild.local / Rekta@HR2024");
+}
+// Canonical leave types — upserted on every run so allocations stay in sync
+// even when demo data already exists. Unpaid is unlimited: isPaid=false skips
+// balance enforcement entirely.
+for (const [name, days, paid] of [
+  ["Vacation", 15, true],
+  ["Sick", 15, true],
+  ["Maternity", 105, true],
+  ["Paternity", 7, true],
+  ["Emergency", 5, true],
+  ["Unpaid", 0, false],
+]) {
+  const t = await LeaveType.findOne({ where: { name } });
+  if (t)
+    await t.update({ defaultDays: days, isPaid: paid, isActive: true });
+  else await LeaveType.create({ name, defaultDays: days, isPaid: paid });
 }
 if (await Department.count()) {
   console.log("ℹ️  HRM data already present; skipping demo data.");
@@ -88,14 +104,6 @@ for (const [title, code] of [
   ["Liaison Officer", "PRC"],
 ])
   pos[title] = await Position.create({ title, departmentId: dep[code].id });
-for (const [name, days, paid] of [
-  ["Vacation Leave", 10, true],
-  ["Sick Leave", 7, true],
-  ["Emergency Leave", 3, true],
-  ["Unpaid Leave", 0, false],
-])
-  await LeaveType.create({ name, defaultDays: days, isPaid: paid });
-
 const today = todayStr();
 const people = [
   ["Maria", "Santos", "Mindoro Cruz", "female", "HR Officer", "ADM", "regular"],
@@ -183,8 +191,8 @@ for (const [i, e] of emps.entries())
   }
 
 await ensureBalances(Number(today.slice(0, 4)));
-const vl = await LeaveType.findOne({ where: { name: "Vacation Leave" } }),
-  sl = await LeaveType.findOne({ where: { name: "Sick Leave" } });
+const vl = await LeaveType.findOne({ where: { name: "Vacation" } }),
+  sl = await LeaveType.findOne({ where: { name: "Sick" } });
 await LeaveRequest.create({
   employeeId: emps[2].id,
   leaveTypeId: vl.id,

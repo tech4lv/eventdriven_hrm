@@ -4,7 +4,7 @@
   now also non-destructive — plain sync(), no force).
 */
 import "../../env.js";
-import { sequelize, HRM_MODELS, Employee } from "./index.js";
+import { sequelize, HRM_MODELS } from "./index.js";
 import { databaseConfig, createRootSequelize } from "../db.js";
 import { PasswordResetToken } from "../../models/userModel.js";
 import { Session } from "../../models/sessionStore.js";
@@ -27,10 +27,10 @@ try {
     await model.sync();
     console.log(`✅ ${model.getTableName()}`);
   }
-  // sync() never alters existing tables — pick up new Employee columns
-  // (resignation fields) added after the table was first created.
-  await Employee.sync({ alter: true });
-  console.log("✅ hrm_employees (altered)");
+  // NOTE: sync() never alters existing tables. Databases created before the
+  // resignation columns existed need the reviewed additive ALTER statements in
+  // docs/DEPLOYMENT.md ("Upgrading an existing database") — run them manually
+  // after a backup. Never use sync({ alter: true }) here.
   // Auth/session tables needed by the app (password reset + sessions).
   await PasswordResetToken.sync();
   await Session.sync();

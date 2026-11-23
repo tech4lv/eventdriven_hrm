@@ -206,13 +206,21 @@ app.use("/", router);
 export default app;
 
 // Start the HTTP server; resolves once the server is listening.
+// HOST (e.g. "127.0.0.1") binds to a specific interface — set it in production
+// so Node only listens on loopback behind the Nginx reverse proxy.
 // Exported so the Electron main process can control startup itself.
 export const startServer = (port = PORT) => {
   return new Promise((resolve, reject) => {
-    const server = app.listen(port, () => {
-      console.log(`🔥 XianFire running at http://localhost:${port}`);
+    const host = String(process.env.HOST || "").trim() || undefined;
+    const server = host
+      ? app.listen(port, host, onListening)
+      : app.listen(port, onListening);
+    function onListening() {
+      console.log(
+        `🔥 XianFire running at http://${host || "localhost"}:${port}`,
+      );
       resolve(server);
-    });
+    }
     server.on("error", reject);
   });
 };

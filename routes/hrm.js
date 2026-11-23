@@ -43,7 +43,7 @@ routes.use(hrmContext, requireAccess, csrfCheck);
 const numeric = (req, res, next, v) =>
   /^\d+$/.test(v)
     ? next()
-    : res.status(404).render("hrm/403", { title: "Not found", active: "" });
+    : res.status(404).render("hrm/404", { title: "Not found", active: "" });
 routes.param("id", numeric);
 routes.param("docId", numeric);
 
@@ -59,13 +59,13 @@ routes.post("/employees", requireHR, employees.create);
 routes.get("/employees/:id", employees.show);
 routes.get("/employees/:id/edit", requireHR, employees.editForm);
 routes.post("/employees/:id", requireHR, employees.update);
-routes.post("/employees/:id/deactivate", requireHR, employees.deactivate);
-routes.post("/employees/:id/reactivate", requireHR, employees.reactivate);
+routes.post("/employees/:id/deactivate", requireAdmin, employees.deactivate);
+routes.post("/employees/:id/reactivate", requireAdmin, employees.reactivate);
 routes.post("/employees/:id/resignation", employees.submitResignation);
 routes.post("/employees/:id/resignation/cancel", employees.cancelResignation);
-routes.post("/employees/:id/documents", requireHR, employees.uploadDoc, employees.addDocument);
+routes.post("/employees/:id/documents", employees.uploadDoc, employees.addDocument);
 routes.get("/documents/:docId/download", employees.downloadDocument);
-routes.post("/documents/:docId/delete", requireHR, employees.deleteDocument);
+routes.post("/documents/:docId/delete", requireAdmin, employees.deleteDocument);
 
 // Attendance
 routes.get("/attendance", attendance.index);
@@ -74,7 +74,7 @@ routes.post("/attendance/time-in", attendance.timeIn);
 routes.post("/attendance/time-out", attendance.timeOut);
 routes.post("/attendance/save", requireHR, attendance.save);
 routes.post("/attendance/generate-absences", requireHR, attendance.generateAbsences);
-routes.post("/attendance/:id/delete", requireHR, attendance.remove);
+routes.post("/attendance/:id/delete", requireAdmin, attendance.remove);
 
 // Leave
 routes.get("/leave", leave.index);
@@ -84,7 +84,7 @@ routes.post("/leave/balances/:id", requireHR, leave.updateBalance);
 routes.get("/leave/types", requireHR, leave.typesIndex);
 routes.post("/leave/types", requireHR, leave.typeCreate);
 routes.post("/leave/types/:id", requireHR, leave.typeUpdate);
-routes.post("/leave/types/:id/delete", requireHR, leave.typeDelete);
+routes.post("/leave/types/:id/delete", requireAdmin, leave.typeDelete);
 routes.post("/leave/:id/approve", requireHR, leave.approve);
 routes.post("/leave/:id/reject", requireHR, leave.reject);
 routes.post("/leave/:id/cancel", leave.cancel);
@@ -93,25 +93,25 @@ routes.post("/leave/:id/cancel", leave.cancel);
 routes.get("/departments", requireHR, organization.deptIndex);
 routes.post("/departments", requireHR, organization.deptCreate);
 routes.post("/departments/:id", requireHR, organization.deptUpdate);
-routes.post("/departments/:id/delete", requireHR, organization.deptDelete);
+routes.post("/departments/:id/delete", requireAdmin, organization.deptDelete);
 routes.get("/positions", requireHR, organization.posIndex);
 routes.post("/positions", requireHR, organization.posCreate);
 routes.post("/positions/:id", requireHR, organization.posUpdate);
-routes.post("/positions/:id/delete", requireHR, organization.posDelete);
+routes.post("/positions/:id/delete", requireAdmin, organization.posDelete);
 
 // Assignments & schedules
 routes.get("/assignments", requireHR, assignments.index);
 routes.post("/assignments", requireHR, assignments.create);
 routes.post("/assignments/:id", requireHR, assignments.update);
 routes.post("/assignments/:id/end", requireHR, assignments.end);
-routes.post("/assignments/:id/delete", requireHR, assignments.remove);
+routes.post("/assignments/:id/delete", requireAdmin, assignments.remove);
 routes.get("/schedules", requireHR, assignments.schedules);
 routes.post("/schedules", requireHR, assignments.saveSchedule);
 
 routes.get("/reports", requireHR, reports.index);
 
 // Resignations & user accounts (admin only)
-routes.get("/resignations", requireAdmin, employees.resignationIndex);
+routes.get("/resignations", requireHR, employees.resignationIndex);
 routes.post("/resignations/:id/approve", requireAdmin, employees.approveResignation);
 routes.post("/resignations/:id/reject", requireAdmin, employees.rejectResignation);
 routes.get("/users", requireAdmin, users.index);
@@ -120,7 +120,7 @@ routes.post("/users/:id/role", requireAdmin, users.updateRole);
 // Error page (keeps layout)
 routes.use((err, req, res, next) => {
   console.error("HRM error:", err);
-  res.status(500).render("hrm/error", {
+  res.status(500).render("hrm/500", {
     title: "Something went wrong",
     active: "",
     message: err.message,

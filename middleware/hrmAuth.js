@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { User, Employee } from "../models/hrm/index.js";
+import { User, Employee, LeaveRequest } from "../models/hrm/index.js";
 
 const wantsJson = (req) => req.originalUrl.startsWith("/api/");
 
@@ -35,6 +35,22 @@ export async function hrmContext(req, res, next) {
       email: user.email,
       role: user.role,
       employeeId: employee?.id || null,
+    };
+    const [pendingLeave, pendingResignations] = await Promise.all([
+      LeaveRequest.count({
+        where: {
+          status: "pending",
+          ...(isHR ? {} : { employeeId: employee?.id ?? 0 }),
+        },
+      }),
+      isHR
+        ? Employee.count({ where: { resignationStatus: "pending" } })
+        : 0,
+    ]);
+    res.locals.notif = {
+      leave: pendingLeave,
+      resignations: pendingResignations,
+      total: pendingLeave + pendingResignations,
     };
     next();
   } catch (e) {

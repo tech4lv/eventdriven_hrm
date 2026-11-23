@@ -1,4 +1,6 @@
 /* Pure date/time helpers for HRM. Dates are 'YYYY-MM-DD' strings, times 'HH:MM[:SS]'. */
+import { env } from "../../../env.js";
+
 export class HrmError extends Error {}
 
 export const pad = (n) => String(n).padStart(2, "0");
@@ -50,6 +52,9 @@ export const DEFAULT_SHIFT = {
   workDays: DEFAULT_WORKDAYS,
 };
 export const GRACE_MIN = 10; // minutes after shift start before a time-in counts as late
+// Self-service check-in is only accepted inside this time-of-day window.
+export const SELF_CHECKIN_FROM = "05:00";
+export const SELF_CHECKIN_TO = "17:00";
 
 export function eachDate(from, to) {
   const out = [];
@@ -59,6 +64,15 @@ export function eachDate(from, to) {
 }
 export const isWorkday = (date, workDays = DEFAULT_WORKDAYS) =>
   workDays.split(",").includes(String(dow(date)));
+// Company-wide rest days (0=Sun..6=Sat), configured via HR_REST_DAYS="0" or "0,6".
+// Rest days are never counted as leave days, even if a schedule lists them as workdays.
+export const REST_DAYS = String(env("HR_REST_DAYS", "0"))
+  .split(",")
+  .map((s) => Number(s.trim()))
+  .filter((n) => Number.isInteger(n) && n >= 0 && n <= 6);
+export const isRestDay = (date) => REST_DAYS.includes(dow(date));
+export const isCountedWorkday = (date, workDays = DEFAULT_WORKDAYS) =>
+  isWorkday(date, workDays) && !isRestDay(date);
 export const countWorkdays = (from, to, workDays = DEFAULT_WORKDAYS) =>
   eachDate(from, to).filter((d) => isWorkday(d, workDays)).length;
 

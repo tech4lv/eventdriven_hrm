@@ -14,7 +14,7 @@ import {
   dow,
   normTime,
   isDate,
-  isWorkday,
+  isCountedWorkday,
   eachDate,
   hoursBetween,
   DEFAULT_SHIFT,
@@ -122,7 +122,7 @@ export const index = safe(async (req, res) => {
       derived = false;
     if (record) st = record.status === "half_day" ? "present" : record.status;
     else if (onLeave.has(e.id)) st = "on_leave";
-    else if (!isWorkday(date, sch.workDays)) st = "day_off";
+    else if (!isCountedWorkday(date, sch.workDays)) st = "day_off";
     else if (date > today) st = "day_off";
     else if (date === today) st = "not_in";
     else {
@@ -248,7 +248,7 @@ export const generateAbsences = safe(async (req, res) => {
     .filter(
       (id) =>
         !skip.has(id) &&
-        isWorkday(date, (smap.get(id) || DEFAULT_SHIFT).workDays),
+        isCountedWorkday(date, (smap.get(id) || DEFAULT_SHIFT).workDays),
     )
     .map((employeeId) => ({
       employeeId,

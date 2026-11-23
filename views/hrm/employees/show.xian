@@ -27,15 +27,16 @@
       >{{ employee.employeeNo }}</span>{{badge employee.employmentStatus}}{{#if employee.resignationStatus}}{{badge employee.resignationStatus}}{{/if}}{{#unless employee.isActive}}{{badge "inactive"}}{{/unless}}
     </div>
   </div>
-  {{#if isHR}}
-    <div class="flex gap-2">
+  <div class="flex gap-2">
+    {{#if isSelf}}<a class="btn-ghost" href="/hrm/me/password">🔑 Change password</a>{{/if}}
+    {{#if isHR}}
       <a class="btn-primary" href="/hrm/employees/{{ employee.id }}/edit"
       >Edit</a><a
         class="btn-ghost"
         href="/hrm/attendance/calendar?employeeId={{ employee.id }}"
       >Attendance</a>
-    </div>
-  {{/if}}
+    {{/if}}
+  </div>
 </div>
 
 <div class="grid lg:grid-cols-3 gap-4">
@@ -131,7 +132,7 @@
                     class="btn-ghost btn-sm"
                     href="/hrm/documents/{{ id }}/download"
                   >Download</a>
-                  {{#if @root.isHR}}
+                  {{#if @root.isAdmin}}
                     <form
                       class="inline"
                       method="POST"
@@ -156,7 +157,7 @@
           </tbody>
         </table>
       </div>
-      {{#if isHR}}
+      {{#if canUploadDocs}}
         <form
           class="mt-4 grid sm:grid-cols-4 gap-2 items-end"
           method="POST"

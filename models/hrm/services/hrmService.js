@@ -29,7 +29,7 @@ import {
   nowTime,
   addDays,
   eachDate,
-  isWorkday,
+  isCountedWorkday,
   isDate,
   deriveStatus,
   hoursBetween,
@@ -38,6 +38,8 @@ import {
   isTime,
   normLabel,
   DEFAULT_SHIFT,
+  SELF_CHECKIN_FROM,
+  SELF_CHECKIN_TO,
 } from "./hrmUtils.js";
 
 export { HrmError };
@@ -190,7 +192,7 @@ export async function workDatesInRange(
     transaction,
   });
   return eachDate(from, to).filter((d) =>
-    isWorkday(d, scheduleForDate(rows, d).workDays),
+    isCountedWorkday(d, scheduleForDate(rows, d).workDays),
   );
 }
 
@@ -229,7 +231,7 @@ async function scheduleRowsForEmployees(
 function countWorkdaysWithRows(rows, from, to) {
   if (from > to) return 0;
   return eachDate(from, to).filter((d) =>
-    isWorkday(d, scheduleForDate(rows, d).workDays),
+    isCountedWorkday(d, scheduleForDate(rows, d).workDays),
   ).length;
 }
 
@@ -252,6 +254,11 @@ export async function recordTimeIn(employee, now = new Date()) {
   return sequelize.transaction(async (t) => {
     const date = todayStr(now),
       time = nowTime(now);
+    const mins = now.getHours() * 60 + now.getMinutes();
+    if (mins < toMin(SELF_CHECKIN_FROM) || mins > toMin(SELF_CHECKIN_TO))
+      throw new HrmError(
+        `Self check-in is only allowed between ${SELF_CHECKIN_FROM} and ${SELF_CHECKIN_TO}.`,
+      );
     const open = await findOpenAttendance(employee.id, date, t);
     if (open) {
       if (open.date === date)
@@ -812,7 +819,7 @@ export async function dayRoster(date) {
   const ids = emps.map((e) => e.id);
   const smap = await getScheduleMap(date, ids);
   const scheduled = ids.filter((id) =>
-    isWorkday(date, (smap.get(id) || DEFAULT_SHIFT).workDays),
+    isCountedWorkday(date, (smap.get(id) || DEFAULT_SHIFT).workDays),
   );
   const recs = await Attendance.findAll({ where: { date, employeeId: ids } });
   const leaves = await LeaveRequest.findAll({
@@ -1122,7 +1129,7 @@ export async function getAttendanceTrend(from, to) {
       leave = 0;
     for (const e of eligible) {
       const rows = scheduleRows.get(e.id) || [];
-      if (isWorkday(d, scheduleForDate(rows, d).workDays)) scheduled++;
+      if (isCountedWorkday(d, scheduleForDate(rows, d).workDays)) scheduled++;
     }
     for (const r of recsByDate.get(d) || []) {
       if (!idSet.has(r.employeeId)) continue;

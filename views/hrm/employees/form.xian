@@ -254,6 +254,7 @@
           {{/each}}
         </select>
       </div>
+      {{#if @root.isAdmin}}
       <div class="lg:col-span-2">
         <label class="lbl">Linked RektaBuild user account</label>
         <select class="inp" name="userId">
@@ -271,6 +272,7 @@
           Linking lets the person time in/out and file leave from their own login. HR access is granted by the account's role (admin / hr_staff), not here.
         </p>
       </div>
+      {{/if}}
     </div>
   </section>
   <div class="flex gap-2">

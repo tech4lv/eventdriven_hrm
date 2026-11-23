@@ -122,27 +122,29 @@
               >View</a>
               <a class="btn-ghost btn-sm" href="/hrm/employees/{{ id }}/edit"
               >Edit</a>
-              {{#if isActive}}
-                <form
-                  class="inline"
-                  method="POST"
-                  action="/hrm/employees/{{ id }}/deactivate"
-                  data-title="Deactivate employee"
-                  data-btn="Deactivate"
-                  data-confirm="Deactivate {{ fullName }}? Their attendance and leave history are kept, and active project assignments will be ended."
-                >
-                  {{> hrm-csrf}}<button class="btn-danger btn-sm"
-                  >Deactivate</button>
-                </form>
-              {{else}}
-                <form
-                  class="inline"
-                  method="POST"
-                  action="/hrm/employees/{{ id }}/reactivate"
-                >
-                  {{> hrm-csrf}}<button class="btn-ghost btn-sm"
-                  >Reactivate</button>
-                </form>
+              {{#if @root.isAdmin}}
+                {{#if isActive}}
+                  <form
+                    class="inline"
+                    method="POST"
+                    action="/hrm/employees/{{ id }}/deactivate"
+                    data-title="Deactivate employee"
+                    data-btn="Deactivate"
+                    data-confirm="Deactivate {{ fullName }}? Their attendance and leave history are kept, and active project assignments will be ended."
+                  >
+                    {{> hrm-csrf}}<button class="btn-danger btn-sm"
+                    >Deactivate</button>
+                  </form>
+                {{else}}
+                  <form
+                    class="inline"
+                    method="POST"
+                    action="/hrm/employees/{{ id }}/reactivate"
+                  >
+                    {{> hrm-csrf}}<button class="btn-ghost btn-sm"
+                    >Reactivate</button>
+                  </form>
+                {{/if}}
               {{/if}}
             </td>
           </tr>

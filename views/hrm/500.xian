@@ -1,0 +1,11 @@
+{{> hrm-open}}
+<div class="card max-w-lg mx-auto p-8 text-center">
+  <div class="text-5xl mb-3">💥</div>
+  <h2 class="text-xl font-bold mb-2">Something went wrong</h2>
+  <p class="text-slate-600 text-sm mb-5">
+    An unexpected error occurred while processing your request. Please try again, and contact your administrator if the problem persists.
+  </p>
+  {{#if message}}<p class="text-xs text-slate-400 mb-5 break-all">{{ message }}</p>{{/if}}
+  <a class="btn-primary" href="/hrm">Back to HRM</a>
+</div>
+{{> hrm-close}}

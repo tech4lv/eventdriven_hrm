@@ -296,7 +296,7 @@ async function buildData(req, current = null) {
       );
     if (!data.departmentId) data.departmentId = pos.departmentId;
   }
-  if (req.hrm.isHR) {
+  if (req.hrm.isAdmin) {
     data.userId = intOrNull(b.userId);
     if (data.userId) {
       const user = await User.findByPk(data.userId);
@@ -482,11 +482,16 @@ export const show = safe(async (req, res) => {
     year,
     today: todayStr(),
     isSelf: req.hrm.employee?.id === id,
+    canUploadDocs: req.hrm.isHR || req.hrm.employee?.id === id,
   });
 });
 
 export const addDocument = safe(async (req, res) => {
   const id = Number(req.params.id);
+  if (!req.hrm.isHR && req.hrm.employee?.id !== id)
+    return res
+      .status(403)
+      .render("hrm/403", { title: "Access denied", active: "" });
   if (!req.file) throw new HrmError("Please choose a file to upload.");
   if (!(await documentSignatureOk(req.file))) {
     fs.unlink(req.file.path, () => {});
@@ -515,7 +520,7 @@ export const downloadDocument = safe(async (req, res) => {
   if (!d || (!req.hrm.isHR && req.hrm.employee?.id !== d.employeeId))
     return res
       .status(404)
-      .render("hrm/403", { title: "Not found", active: "" });
+      .render("hrm/404", { title: "Not found", active: "" });
   res.download(path.join(DOC_DIR, path.basename(d.filePath)), d.originalName);
 });
 export const deleteDocument = safe(async (req, res) => {
@@ -568,18 +573,72 @@ const selfOnly = (req, res, id) => {
   return true;
 };
 
+const esc = (s) =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+/** Builds a Word-compatible HTML .doc resignation letter and stores it as an employee document. */
+async function generateResignationLetter(emp, lastDay, reason, actorId) {
+  const full = await Employee.findByPk(emp.id, {
+    include: [
+      { model: Department, as: "department" },
+      { model: Position, as: "position" },
+    ],
+  });
+  const today = todayStr();
+  const [y, m, d] = today.split("-").map(Number);
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+  const fmt = (s) => {
+    const [yy, mm, dd] = String(s).split("-").map(Number);
+    return `${months[mm - 1]} ${dd}, ${yy}`;
+  };
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.5}h1{font-size:16pt;text-align:center;letter-spacing:2px}.letterhead{color:#1e3a8a;font-weight:bold}</style></head><body>
+<div class="letterhead">REKTABUILD</div>
+<div style="text-align:right">${esc(fmt(today))}</div>
+<p><b>${esc(full.fullName)}</b><br>${esc(full.position?.title || "")}<br>${esc(full.department?.name || "")}<br>Employee No: ${esc(full.employeeNo)}</p>
+<p>To Whom It May Concern,</p>
+<p>I am writing to formally tender my resignation from my position as <b>${esc(full.position?.title || "employee")}</b> at RektaBuild, effective <b>${esc(fmt(lastDay))}</b>.</p>
+<p>Reason for leaving: ${esc(reason)}</p>
+<p>I am grateful for the opportunities and experiences I have gained during my time with the company. I will do my best to ensure a smooth handover of my responsibilities before my last working day.</p>
+<p>Please accept this letter as my formal resignation. I wish the company continued success.</p>
+<p style="margin-top:40px">Sincerely,<br><br><br>_________________________<br>${esc(full.fullName)}<br>${esc(full.employeeNo)}</p>
+</body></html>`;
+  const filename = `${crypto.randomUUID()}.doc`;
+  await fs.promises.writeFile(path.join(DOC_DIR, filename), html, "utf8");
+  await EmployeeDocument.create({
+    employeeId: emp.id,
+    docType: "Resignation",
+    title: `Resignation Letter — ${fmt(lastDay)}`,
+    originalName: `Resignation-Letter-${full.lastName}-${lastDay}.doc`,
+    filePath: filename,
+    mimeType: "application/msword",
+    size: Buffer.byteLength(html),
+    uploadedBy: actorId,
+  });
+}
+
 export const submitResignation = safe(async (req, res) => {
   const id = Number(req.params.id);
   if (selfOnly(req, res, id)) return;
   const b = pick(req.body, ["lastDay", "reason"]);
-  await requestResignation({
+  const emp = await requestResignation({
     employee: req.hrm.employee,
     lastDay: b.lastDay,
     reason: b.reason,
   });
+  try {
+    await generateResignationLetter(emp, b.lastDay, b.reason, req.hrm.user.id);
+  } catch (e) {
+    console.error("Resignation letter generation failed:", e);
+  }
   req.flash(
     "success_msg",
-    "Resignation submitted — waiting for admin approval.",
+    "Resignation submitted — waiting for admin approval. A Word resignation letter was added to the employee's documents.",
   );
   res.redirect(`/hrm/employees/${id}#resignation`);
 });
@@ -614,7 +673,7 @@ export const resignationIndex = safe(async (req, res) => {
     active: "resignations",
     rows: plain(rows).map((r) => ({
       ...r,
-      canReview: r.resignationStatus === "pending",
+      canReview: req.hrm.isAdmin && r.resignationStatus === "pending",
     })),
   });
 });

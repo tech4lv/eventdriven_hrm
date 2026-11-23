@@ -126,16 +126,18 @@
                   {{> hrm-csrf}}<button class="btn-ghost btn-sm">End</button>
                 </form>
               {{/if}}
-              <form
-                class="inline"
-                method="POST"
-                action="/hrm/assignments/{{ id }}/delete"
-                data-title="Delete assignment"
-                data-btn="Delete"
-                data-confirm="Delete this assignment record permanently?"
-              >
-                {{> hrm-csrf}}<button class="btn-danger btn-sm">Delete</button>
-              </form>
+              {{#if @root.isAdmin}}
+                <form
+                  class="inline"
+                  method="POST"
+                  action="/hrm/assignments/{{ id }}/delete"
+                  data-title="Delete assignment"
+                  data-btn="Delete"
+                  data-confirm="Delete this assignment record permanently?"
+                >
+                  {{> hrm-csrf}}<button class="btn-danger btn-sm">Delete</button>
+                </form>
+              {{/if}}
             </td>
           </tr>
         {{else}}

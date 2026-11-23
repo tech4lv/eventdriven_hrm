@@ -16,6 +16,47 @@
     .tbl tbody tr:hover { @apply bg-blue-50/40; }
   }
 </style>
+<style>
+  html.dark { color-scheme: dark; }
+  html.dark body { background-color: #0b1220; color: #e2e8f0; }
+  html.dark .card {
+    background-color: #16213b;
+    border-color: #2b3a55;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  html.dark header.sticky {
+    background: rgba(11, 18, 32, 0.88);
+    border-color: #2b3a55;
+  }
+  html.dark .inp {
+    background-color: #0f172a;
+    border-color: #3b4a63;
+    color: #e2e8f0;
+  }
+  html.dark .inp::placeholder { color: #64748b; }
+  html.dark .lbl { color: #94a3b8; }
+  html.dark .tbl th { background-color: #1c2a45; color: #94a3b8; }
+  html.dark .tbl td { border-color: #26334d; }
+  html.dark .tbl tbody tr:hover { background-color: rgba(59, 130, 246, 0.12); }
+  html.dark .text-slate-900,
+  html.dark .text-slate-800 { color: #f1f5f9; }
+  html.dark .text-slate-700 { color: #cbd5e1; }
+  html.dark .text-slate-600 { color: #cbd5e1; }
+  html.dark .text-slate-500 { color: #94a3b8; }
+  html.dark .text-slate-400 { color: #94a3b8; }
+  html.dark .bg-white { background-color: #1e293b; }
+  html.dark .bg-slate-100 { background-color: #0f172a; }
+  html.dark .border-slate-100,
+  html.dark .border-slate-200,
+  html.dark .border-slate-300 { border-color: #2b3a55; }
+  html.dark .bg-blue-50 { background-color: rgba(59, 130, 246, 0.12); }
+  html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.12); }
+  html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.12); }
+  html.dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.12); }
+  html.dark .bg-sky-50 { background-color: rgba(14, 165, 233, 0.12); }
+  html.dark .bg-violet-50 { background-color: rgba(139, 92, 246, 0.12); }
+  html.dark .hover\:bg-slate-50:hover { background-color: #1e293b; }
+</style>
 <body class="bg-slate-100 text-slate-800">
   <div id="overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"
   ></div>
@@ -188,10 +229,11 @@
           class="{{navc active 'reports'}} block px-3 py-1.5 text-[14px] text-slate-200"
           href="/hrm/reports"
         >Reports</a>
-        {{#if isAdmin}}<a
+        <a
           class="{{navc active 'resignations'}} block px-3 py-1.5 text-[14px] text-slate-200"
           href="/hrm/resignations"
-        >Resignations</a><a
+        >Resignations</a>
+        {{#if isAdmin}}<a
           class="{{navc active 'users'}} block px-3 py-1.5 text-[14px] text-slate-200"
           href="/hrm/users"
         >User Accounts</a>{{/if}}
@@ -238,7 +280,35 @@
         class="md:hidden text-2xl leading-none"
         aria-label="Menu"
       >☰</button>
-      <h1 class="font-bold text-lg truncate text-slate-900">{{ title }}</h1>
+      <h1 class="font-bold text-lg truncate text-slate-900 dark:text-slate-100">{{ title }}</h1>
+      <div class="ml-auto flex items-center gap-1">
+        <div class="relative">
+          <button
+            id="notifBtn"
+            class="relative p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-lg leading-none cursor-pointer"
+            aria-label="Notifications"
+          >🔔{{#if notif.total}}<span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold grid place-items-center">{{ notif.total }}</span>{{/if}}</button>
+          <div
+            id="notifMenu"
+            class="hidden absolute right-0 top-full mt-2 w-80 card p-2 z-50 shadow-lg"
+          >
+            <div class="px-3 py-2 text-xs font-bold uppercase tracking-wide text-slate-400">
+              Notifications
+            </div>
+            {{#if notif.total}}
+              {{#if notif.leave}}<a class="flex items-start gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800" href="/hrm/leave?status=pending"><span>📋</span><span><b>{{ notif.leave }}</b> pending leave request{{#if (eq notif.leave 1)}}{{else}}s{{/if}}</span></a>{{/if}}
+              {{#if isHR}}{{#if notif.resignations}}<a class="flex items-start gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800" href="/hrm/resignations"><span>📄</span><span><b>{{ notif.resignations }}</b> resignation{{#if (eq notif.resignations 1)}}{{else}}s{{/if}} awaiting review</span></a>{{/if}}{{/if}}
+            {{else}}
+              <div class="px-3 py-4 text-sm text-slate-400 text-center">No new notifications 🎉</div>
+            {{/if}}
+          </div>
+        </div>
+        <button
+          id="themeBtn"
+          class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-lg leading-none cursor-pointer"
+          aria-label="Toggle dark mode"
+        >🌙</button>
+      </div>
     </header>
     <main class="p-4 md:p-6 flex-1">
       {{#each success_msg}}
