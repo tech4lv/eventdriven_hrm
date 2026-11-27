@@ -147,6 +147,10 @@ const pageLimit = (v, dflt = 500, max = 1000) => {
   const n = parseInt(v, 10);
   return Number.isFinite(n) && n > 0 ? Math.min(n, max) : dflt;
 };
+const pageOffset = (v) => {
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+};
 // Records whose [startDate, endDate] period overlaps the given range.
 // A null endDate means "still ongoing" and always overlaps the `from` side.
 const periodOverlap = (from, to) => {
@@ -190,6 +194,8 @@ api.get(
     svc.listActiveEmployees({
       departmentId: intParam(r.query.departmentId),
       includeInactive: r.query.includeInactive === "true",
+      limit: pageLimit(r.query.limit, 500, 1000),
+      offset: pageOffset(r.query.offset),
     }),
   ),
 );
@@ -253,6 +259,7 @@ api.get(
         ["resignationReviewedAt", "DESC"],
       ],
       limit: pageLimit(r.query.limit, 200, 500),
+      offset: pageOffset(r.query.offset),
     });
   }),
 );
@@ -285,6 +292,7 @@ api.get(
       include: [empBrief],
       order: [["startDate", "DESC"], ["id", "DESC"]],
       limit: pageLimit(r.query.limit),
+      offset: pageOffset(r.query.offset),
     });
   }),
 );
@@ -306,6 +314,7 @@ api.get("/attendance",
       include: [empBrief],
       order: [["date", "DESC"], ["id", "DESC"]],
       limit: pageLimit(r.query.limit),
+      offset: pageOffset(r.query.offset),
     });
   }),
 );
@@ -314,6 +323,38 @@ api.get(
   j((r) =>
     svc.getAttendanceSummary(r.query.employeeId, r.query.from, r.query.to),
   ),
+);
+api.get(
+  "/approved-leave",
+  j((r) => {
+    const from = dateParam(r.query.from);
+    const to = dateParam(r.query.to);
+    const where = { status: "approved" };
+    const employeeId = intParam(r.query.employeeId);
+    const leaveTypeId = intParam(r.query.leaveTypeId);
+    if (employeeId) where.employeeId = employeeId;
+    if (leaveTypeId) where.leaveTypeId = leaveTypeId;
+    Object.assign(where, periodOverlap(from, to));
+    return LeaveRequest.findAll({
+      where,
+      include: [
+        {
+          model: Employee,
+          as: "employee",
+          attributes: ["id", "employeeNo", "firstName", "middleName", "lastName", "suffix", "isActive"],
+        },
+        {
+          model: LeaveType,
+          as: "leaveType",
+          attributes: ["id", "name", "isPaid"],
+        },
+      ],
+      attributes: ["id", "employeeId", "leaveTypeId", "startDate", "endDate", "days", "status", "reviewedAt", "reviewRemarks"],
+      order: [["startDate", "DESC"], ["id", "DESC"]],
+      limit: pageLimit(r.query.limit, 500, 1000),
+      offset: pageOffset(r.query.offset),
+    });
+  }),
 );
 api.get(
   "/schedules",
@@ -335,6 +376,7 @@ api.get(
       include: [empBrief],
       order: [["effectiveFrom", "DESC"]],
       limit: pageLimit(r.query.limit),
+      offset: pageOffset(r.query.offset),
     });
   }),
 );
@@ -368,6 +410,7 @@ api.get(
       ],
       order: [["startDate", "DESC"], ["id", "DESC"]],
       limit: pageLimit(r.query.limit),
+      offset: pageOffset(r.query.offset),
     });
   }),
 );
@@ -407,6 +450,7 @@ api.get(
       ],
       order: [["id", "ASC"]],
       limit: pageLimit(r.query.limit, 2000, 5000),
+      offset: pageOffset(r.query.offset),
     });
     return rows.map((b) => {
       const p = b.get({ plain: true });

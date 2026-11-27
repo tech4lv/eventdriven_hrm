@@ -172,6 +172,8 @@ sleep 3
 curl -i http://127.0.0.1:3001/            # expect 200 or redirect to /login
 curl -i http://127.0.0.1:3001/api/hrm/employees
 # expect 401 {"error":"Unauthorized"} — proves the API is up and gated
+curl -i http://127.0.0.1:3001/health
+# expect 200 {"status":"ok"}; 503 means database connectivity is unavailable
 kill %1
 ```
 

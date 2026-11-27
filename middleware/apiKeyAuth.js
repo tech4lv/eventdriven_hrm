@@ -22,9 +22,15 @@ const providedKey = (req) => {
   HR staff can still test the endpoints from Postman while logged in.
 */
 export function apiKeyOrSession(req, res, next) {
-  const expected = env("HRM_API_KEY", "");
+  const keys = [
+    env("HRM_API_KEY", ""),
+    ...String(env("HRM_API_KEYS", "")).split(/[\n,]/).map((v) => v.trim()),
+  ].filter(Boolean);
   const sent = providedKey(req);
-  if (expected && sent && safeEqual(sent, expected)) {
+  const keyMatches = keys.some(
+    (expected) => sent && safeEqual(sent, expected),
+  );
+  if (keyMatches) {
     req.apiKeyAuth = true;
     return next();
   }

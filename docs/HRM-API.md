@@ -20,10 +20,11 @@ X-API-Key: <HRM_API_KEY>
 
 `Authorization: Bearer <HRM_API_KEY>` is also accepted.
 
-- The key is generated on the HRM server (`HRM_API_KEY` in `.env`) and handed
-  to each consumer privately. **Each module gets its own key** — an
-  Inventory/Supply key does not work here, and the HRM key must never be used
-  to call other modules.
+- The key is generated on the HRM server (`HRM_API_KEY` or entries in
+`HRM_API_KEYS`) and handed to each consumer privately. **Each module gets its
+own key** — an Inventory/Supply key does not work here, and the HRM key must
+never be used to call other modules. Separate keys allow independent rotation
+and revocation.
 - With a valid key, requests bypass browser sessions and role checks (full
   read access to this API). Without a valid key the API falls back to browser
   session auth, so an unauthenticated call returns:
@@ -47,7 +48,7 @@ HTTP 401  { "error": "Unauthorized" }
 | Dates | `YYYY-MM-DD` (`DATEONLY`); timestamps are ISO-8601 (`reviewedAt`, `createdAt`) |
 | Times | `HH:MM:SS` (`TIME`) |
 | Money | **Not exposed** — HRM stores no salary/rate data by design |
-| Pagination | `limit` query param only (no `offset`). Defaults/max per endpoint below. For full extracts, page by `employeeId`/date filters or raise `limit` up to the max |
+| Pagination | `limit` and `offset` query params. Defaults/max vary by endpoint; use successive offsets for full extracts. |
 | Filters | Unknown/invalid params are ignored or yield `400 {"error": ...}` for bad date ranges |
 | Errors | `{"error": "<message>"}` — `400` for bad input, `401` unauthenticated, `403` wrong role (session path), `404` unknown employee, `500` server error |
 | Timezone | Dates are business dates in the company's local timezone; no TZ conversion is applied |
@@ -78,13 +79,12 @@ Response `200` — array of slim employee objects:
     "employeeNo": "EMP-0007",
     "fullName": "Maria Santos",
     "firstName": "Maria",
+    "middleName": null,
     "lastName": "Santos",
-    "email": "maria.santos@example.com",
-    "phone": "09171234567",
+    "suffix": null,
     "employmentStatus": "regular",
     "isActive": true,
     "hireDate": "2023-01-15",
-    "userId": 4,
     "departmentId": 2,
     "department": "Engineering",
     "positionId": 5,
@@ -223,6 +223,20 @@ computation and disbursement.
 `GET /api/hrm/assignments` — project/assignment references HRM tracks.
 Accounting may use `/employees` + `/departments` for reference data if its
 workflow needs them.
+
+### Approved leave convenience endpoint
+
+#### `GET /api/hrm/approved-leave`
+Approved leave only, for Payroll consumers. Params: `employeeId`,
+`leaveTypeId`, `from`, `to` (leave-period overlap), `limit` (default 500,
+max 1000), `offset`. Returns only approved rows with employee and leave-type
+reference fields.
+
+### Health endpoint
+
+#### `GET /health`
+Public non-sensitive liveness/readiness response. `200 {"status":"ok"}` when
+MySQL authentication succeeds; `503 {"status":"unavailable"}` otherwise.
 
 ## What is deliberately NOT exposed
 

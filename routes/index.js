@@ -59,4 +59,15 @@ router.post("/logout", logoutUser);
 import hrmRoutes from "./hrm.js";
 router.use(hrmRoutes);
 
+import { sequelize } from "../models/db.js";
+
+router.get("/health", async (req, res) => {
+  try {
+    await sequelize.authenticate({ logging: false });
+    res.status(200).json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "unavailable" });
+  }
+});
+
 export default router;

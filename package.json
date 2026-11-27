@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node index.js",
+    "start:production": "NODE_ENV=production node index.js",
     "dev": "nodemon index.js",
     "xian": "nodemon index.js",
     "migrate": "node migrate.js",

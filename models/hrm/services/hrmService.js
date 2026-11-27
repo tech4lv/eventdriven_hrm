@@ -963,13 +963,12 @@ const slim = (e) => {
     employeeNo: p.employeeNo,
     fullName: p.fullName,
     firstName: p.firstName,
+    middleName: p.middleName,
     lastName: p.lastName,
-    email: p.email,
-    phone: p.phone,
+    suffix: p.suffix,
     employmentStatus: p.employmentStatus,
     isActive: p.isActive,
     hireDate: p.hireDate,
-    userId: p.userId,
     departmentId: p.departmentId,
     department: p.department?.name || null,
     positionId: p.positionId,
@@ -984,6 +983,8 @@ export async function getEmployee(id) {
 export async function listActiveEmployees({
   departmentId,
   includeInactive = false,
+  limit = 500,
+  offset = 0,
 } = {}) {
   const rows = await Employee.findAll({
     where: {
@@ -994,7 +995,10 @@ export async function listActiveEmployees({
     order: [
       ["lastName", "ASC"],
       ["firstName", "ASC"],
+      ["id", "ASC"],
     ],
+    limit,
+    offset,
   });
   return rows.map(slim);
 }
