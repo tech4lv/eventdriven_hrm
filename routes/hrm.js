@@ -34,6 +34,7 @@ import * as assignments from "../controllers/hrm/assignmentController.js";
 import * as reports from "../controllers/hrm/reportController.js";
 import * as users from "../controllers/hrm/userController.js";
 import * as svc from "../models/hrm/services/hrmService.js";
+import * as apiKeys from "../controllers/hrm/apiKeyController.js";
 
 registerHelpers();
 const routes = express.Router();
@@ -468,6 +469,13 @@ api.get(
     }),
   ),
 );
+
+// ---- API Keys (admin only) ----
+routes.get("/api-keys", requireAdmin, apiKeys.index);
+routes.post("/api-keys", requireAdmin, apiKeys.create);
+routes.post("/api-keys/:id/disable", requireAdmin, apiKeys.disable);
+routes.post("/api-keys/:id/revoke", requireAdmin, apiKeys.revoke);
+routes.get("/api-keys/created", requireAdmin, apiKeys.created);
 
 const router = express.Router();
 router.use("/hrm", routes);

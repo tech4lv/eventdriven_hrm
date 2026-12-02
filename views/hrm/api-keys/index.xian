@@ -1,0 +1,93 @@
+{{> hrm-open}}
+
+<div class="mb-5">
+  <h2 class="text-2xl font-black text-slate-900 dark:text-white">API Keys</h2>
+  <p class="mt-1 text-sm text-slate-500">Issue keys for ERP modules to read HR data.</p>
+</div>
+
+{{#each plain_api_key}}
+<div class="card mb-5 border-blue-300 bg-blue-50 p-4 dark:border-blue-500/40">
+  <div class="mb-2 text-sm font-bold text-blue-800 dark:text-blue-300">This key is shown only once. Copy it now.</div>
+  <div class="flex flex-col gap-2 sm:flex-row">
+    <input id="generatedKey" class="inp font-mono" readonly value="{{this}}">
+    <button type="button" class="btn-primary whitespace-nowrap" onclick="navigator.clipboard.writeText(document.getElementById('generatedKey').value)">Copy Key</button>
+  </div>
+</div>
+{{/each}}
+
+<div class="card mb-5 p-5">
+  <h3 class="mb-4 font-bold text-slate-900 dark:text-white">Create Key</h3>
+  <form method="POST" action="/hrm/api-keys" class="grid gap-4 lg:grid-cols-12">
+    <input type="hidden" name="_csrf" value="{{ @root.csrf }}">
+    <div class="lg:col-span-5">
+      <label class="lbl" for="keyName">Key Name</label>
+      <input id="keyName" class="inp" name="name" placeholder="e.g. Payroll Module" required maxlength="100">
+    </div>
+    <div class="lg:col-span-3">
+      <label class="lbl" for="keyRole">Role</label>
+      <select id="keyRole" class="inp" name="role">
+        <option value="reader">Reader (GET only)</option>
+      </select>
+    </div>
+    <div class="lg:col-span-2">
+      <label class="lbl" for="expiresAt">Expires On</label>
+      <input id="expiresAt" class="inp" type="date" name="expiresAt">
+    </div>
+    <div class="flex items-end lg:col-span-2">
+      <button class="btn-primary w-full" type="submit">Generate Key</button>
+    </div>
+  </form>
+  <p class="mt-3 text-xs text-slate-400">The plaintext key is shown once. Only a SHA-256 hash is stored.</p>
+  <p class="mt-1 text-xs text-sky-600 dark:text-sky-400">For Rekta Payroll: use <span class="font-mono">HRM_API_BASE_URL</span> and <span class="font-mono">HRM_API_KEY</span> to call <span class="font-mono">/api/hrm/payroll-inputs</span>.</p>
+</div>
+
+<div class="card overflow-hidden">
+  <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-700/60">
+    <h3 class="font-bold text-slate-900 dark:text-white">Issued Keys</h3>
+    <span class="text-xs text-slate-400">Only SHA-256 hashes are stored</span>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="tbl">
+      <thead>
+        <tr><th>Name</th><th>Prefix</th><th>Role</th><th>Status</th><th>Last Used</th><th>Expires</th><th>Created</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {{#each keys}}
+        <tr>
+          <td class="font-semibold text-slate-800 dark:text-slate-200">{{name}}</td>
+          <td><code class="rounded bg-slate-100 px-2 py-1 text-xs dark:bg-slate-800">{{prefix}}••••</code></td>
+          <td><span class="text-xs font-bold text-slate-600">{{role}}</span></td>
+          <td>
+            {{#if (eq status "active")}}<span class="inline-flex rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-700">Active</span>{{/if}}
+            {{#if (eq status "disabled")}}<span class="inline-flex rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-700">Disabled</span>{{/if}}
+            {{#if (eq status "revoked")}}<span class="inline-flex rounded-full bg-red-100 px-2 py-1 text-xs font-bold text-red-700">Revoked</span>{{/if}}
+          </td>
+          <td class="text-slate-500">{{#if lastUsedAt}}{{fmtDate lastUsedAt}}{{else}}Never{{/if}}</td>
+          <td class="text-slate-500">{{#if expiresAt}}{{fmtDate expiresAt}}{{else}}No expiry{{/if}}</td>
+          <td class="text-slate-500">{{fmtDate createdAt}}</td>
+          <td>
+            {{#if (eq status "revoked")}}
+              <span class="text-xs text-slate-400">—</span>
+            {{else}}
+              <div class="flex gap-2 whitespace-nowrap">
+                <form method="POST" action="/hrm/api-keys/{{id}}/disable">
+                  <input type="hidden" name="_csrf" value="{{ @root.csrf }}">
+                  <button class="btn-ghost btn-sm" type="submit">{{#if (eq status "disabled")}}Enable{{else}}Disable{{/if}}</button>
+                </form>
+                <form method="POST" action="/hrm/api-keys/{{id}}/revoke" data-confirm="This key will stop working immediately." data-title="Revoke API key?" data-btn="Revoke">
+                  <input type="hidden" name="_csrf" value="{{ @root.csrf }}">
+                  <button class="btn-danger btn-sm" type="submit">Revoke</button>
+                </form>
+              </div>
+            {{/if}}
+          </td>
+        </tr>
+        {{else}}
+        <tr><td colspan="8" class="py-10 text-center text-slate-400">No API keys issued</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{{> hrm-close}}

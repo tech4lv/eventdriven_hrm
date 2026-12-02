@@ -291,6 +291,36 @@ export const Assignment = sequelize.define(
   },
 );
 
+export const HrmApiKey = sequelize.define(
+  "HrmApiKey",
+  {
+    name: {
+      type: D.STRING(100),
+      allowNull: false,
+      validate: { notEmpty: true },
+    },
+    prefix: { type: D.STRING(24), allowNull: false },
+    keyHash: { type: D.STRING(64), allowNull: false, unique: true },
+    role: {
+      type: D.ENUM("reader", "writer"),
+      allowNull: false,
+      defaultValue: "reader",
+    },
+    status: {
+      type: D.ENUM("active", "disabled", "revoked"),
+      allowNull: false,
+      defaultValue: "active",
+    },
+    lastUsedAt: { type: D.DATE, allowNull: true },
+    expiresAt: { type: D.DATEONLY, allowNull: true },
+    revokedAt: { type: D.DATE, allowNull: true },
+  },
+  {
+    tableName: "hrm_api_keys",
+    indexes: [{ fields: ["status"] }, { fields: ["prefix"] }],
+  },
+);
+
 // ---- Associations -------------------------------------------------------
 const fk = (name, allowNull = false) => ({ name, allowNull });
 
@@ -410,5 +440,6 @@ export const HRM_MODELS = [
   LeaveRequest,
   LeaveAudit,
   Assignment,
+  HrmApiKey,
 ];
 export { sequelize, User };

@@ -56,6 +56,32 @@
   html.dark .bg-sky-50 { background-color: rgba(14, 165, 233, 0.12); }
   html.dark .bg-violet-50 { background-color: rgba(139, 92, 246, 0.12); }
   html.dark .hover\:bg-slate-50:hover { background-color: #1e293b; }
+  :root { --sidebar-width: 260px; }
+  body.sidebar-collapsed { --sidebar-width: 76px; }
+  #sidebar { width: var(--sidebar-width); transition: width 220ms ease, transform 220ms ease; }
+  #appShell { margin-left: var(--sidebar-width); transition: margin-left 220ms ease; }
+  .sidebar-copy, .sidebar-chevron { transition: opacity 150ms ease, width 150ms ease; }
+  body.sidebar-collapsed .sidebar-copy, body.sidebar-collapsed .sidebar-section-label,
+  body.sidebar-collapsed .sidebar-chevron { opacity: 0; width: 0; overflow: hidden; white-space: nowrap; }
+  body.sidebar-collapsed .sidebar-link, body.sidebar-collapsed .sidebar-group-button { justify-content: center; padding-left: 0; padding-right: 0; }
+  body.sidebar-collapsed .sidebar-submenu { max-height: 0 !important; }
+  .sidebar-submenu { max-height: 0; overflow: hidden; transition: max-height 220ms ease; }
+  .sidebar-submenu[data-open="true"] { max-height: 300px; }
+  .sidebar-link, .sidebar-group-button { min-height: 40px; }
+  #sidebar svg { width: 18px; height: 18px; min-width: 18px; flex-shrink: 0; }
+  body.sidebar-collapsed #sidebar svg { width: 20px; height: 20px; }
+  body.sidebar-collapsed #sidebar nav { padding-left: 8px; padding-right: 8px; }
+  .sidebar-link[aria-current="page"] { background: #2563eb; color: #fff !important; }
+  .sidebar-link[aria-current="page"] svg { color: #fff; }
+  @media (max-width: 767px) {
+    :root, body.sidebar-collapsed { --sidebar-width: 260px; }
+    #appShell { margin-left: 0 !important; }
+    #sidebar { width: 260px; transform: translateX(-100%); }
+    #sidebar.mobile-open { transform: translateX(0); }
+    body.sidebar-collapsed .sidebar-copy, body.sidebar-collapsed .sidebar-section-label,
+    body.sidebar-collapsed .sidebar-chevron { opacity: 1; width: auto; overflow: visible; }
+  }
+  @media (prefers-reduced-motion: reduce) { #sidebar, #appShell, .sidebar-submenu { transition: none; } }
 </style>
 <body class="bg-slate-100 text-slate-800">
   <div id="overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"
@@ -67,10 +93,8 @@
       inset-y-0
       left-0
       z-40
-      w-64
       -translate-x-full
       md:translate-x-0
-      transition-transform
       bg-[#020d1d]
       text-slate-300
       flex
@@ -79,185 +103,79 @@
       shadow-slate-900/20
     "
   >
-    <div class="px-5 py-5 border-b border-slate-800 flex items-center gap-3">
-      <div
-        class="
-          w-11
-          h-11
-          rounded-lg
-          bg-blue-600
-          text-white
-          font-black
-          grid
-          place-items-center
-          text-2xl
-        "
-      >
-        RB
+    <div class="h-16 px-4 border-b border-slate-800 flex items-center gap-3">
+      <div class="w-11 h-11 shrink-0 rounded-xl bg-blue-600 text-white font-black grid place-items-center text-lg">RB</div>
+      <div class="sidebar-copy leading-tight min-w-0">
+        <div class="text-white font-bold text-[15px] leading-none">RektaBuild</div>
+        <div class="mt-1.5 text-[10px] text-blue-300 uppercase tracking-[0.16em]">Human Resources</div>
       </div>
-      <div class="leading-tight">
-        <div class="text-white font-bold text-[15px] leading-none">
-          RektaBuild
-        </div>
-        <div class="mt-2 text-[11px] text-blue-300 uppercase tracking-[0.18em]">
-          Human Resources
-        </div>
-      </div>
+      <button id="sidebarCollapseBtn" type="button" class="hidden md:grid ml-auto w-8 h-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" aria-label="Collapse sidebar" title="Collapse sidebar"><i data-lucide="panel-left-close" class="w-[18px] h-[18px]"></i></button>
+      <button id="sidebarCloseBtn" type="button" class="md:hidden ml-auto w-8 h-8 shrink-0 grid place-items-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Close menu"><i data-lucide="x" class="w-[18px] h-[18px]"></i></button>
     </div>
-    <nav class="flex-1 overflow-hidden p-2 text-sm">
+    <nav class="flex-1 min-h-0 overflow-y-auto p-2 text-sm">
       {{#if isHR}}
-        <a
-          class="
-            {{navc
-            active
-            'dashboard'}}
-            block
-            rounded-lg
-            px-3
-            py-2.5
-            text-[14px]
-            font-semibold
-            text-white
-            bg-blue-600
-          "
-          href="/hrm"
-        >Dashboard</a>
-        <div
-          class="px-3 pt-4 pb-1 text-[10px] uppercase tracking-[0.2em] text-slate-500"
-        >
-          People
+        <a href="/hrm" title="Dashboard" class="sidebar-link {{navc active 'dashboard'}} flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-slate-200 hover:bg-slate-800/70 hover:text-white" {{#if (eq active "dashboard")}}aria-current="page"{{/if}}><i data-lucide="layout-dashboard" class="w-[18px] h-[18px] shrink-0"></i><span class="sidebar-copy">Dashboard</span></a>
+
+        <div class="mt-2" data-group="people">
+          <button type="button" class="sidebar-group-button w-full flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70 hover:text-white" aria-expanded="false" title="People Management"><i data-lucide="users" class="w-[18px] h-[18px] shrink-0"></i><span class="sidebar-copy flex-1 text-left font-semibold">People Management</span><i data-lucide="chevron-right" class="sidebar-chevron w-4 h-4"></i></button>
+          <div class="sidebar-submenu ml-3 pl-3 border-l border-slate-800" data-open="false">
+            <a href="/hrm/employees" title="Employees" class="sidebar-link {{navc active 'employees'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "employees")}}aria-current="page"{{/if}}><i data-lucide="user-round" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">Employees</span></a>
+            <a href="/hrm/departments" title="Departments" class="sidebar-link {{navc active 'departments'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "departments")}}aria-current="page"{{/if}}><i data-lucide="building-2" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">Departments</span></a>
+            <a href="/hrm/positions" title="Job Positions" class="sidebar-link {{navc active 'positions'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "positions")}}aria-current="page"{{/if}}><i data-lucide="briefcase-business" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">Job Positions</span></a>
+            <a href="/hrm/assignments" title="Project Assignments" class="sidebar-link {{navc active 'assignments'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "assignments")}}aria-current="page"{{/if}}><i data-lucide="folder-kanban" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">Project Assignments</span></a>
+            <a href="/hrm/schedules" title="Work Schedules" class="sidebar-link {{navc active 'schedules'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "schedules")}}aria-current="page"{{/if}}><i data-lucide="calendar-clock" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">Work Schedules</span></a>
+          </div>
         </div>
-        <a
-          class="{{navc active 'employees'}} block px-3 py-1.5 text-[14px] text-slate-200"
-          href="/hrm/employees"
-        >Employees</a>
-        <a
-          class="
-            {{navc
-            active
-            'departments'}}
-            block
-            px-3
-            py-1.5
-            text-[14px]
-            text-slate-200
-          "
-          href="/hrm/departments"
-        >Departments</a>
-        <a
-          class="{{navc active 'positions'}} block px-3 py-1.5 text-[14px] text-slate-200"
-          href="/hrm/positions"
-        >Job Positions</a>
+
+        <div class="mt-1" data-group="time">
+          <button type="button" class="sidebar-group-button w-full flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70 hover:text-white" aria-expanded="false" title="Time & Leave"><i data-lucide="clock" class="w-[18px] h-[18px] shrink-0"></i><span class="sidebar-copy flex-1 text-left font-semibold">Time &amp; Leave</span><i data-lucide="chevron-right" class="sidebar-chevron w-4 h-4"></i></button>
+          <div class="sidebar-submenu ml-3 pl-3 border-l border-slate-800" data-open="false">
+            <a href="/hrm/attendance" title="Attendance" class="sidebar-link {{navc active 'attendance'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "attendance")}}aria-current="page"{{/if}}><i data-lucide="clipboard-check" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">Attendance</span></a>
+            <a href="/hrm/attendance/calendar" title="Attendance Calendar" class="sidebar-link {{navc active 'calendar'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "calendar")}}aria-current="page"{{/if}}><i data-lucide="calendar-days" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">Attendance Calendar</span></a>
+            <a href="/hrm/leave" title="Leave Requests" class="sidebar-link {{navc active 'leave'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "leave")}}aria-current="page"{{/if}}><i data-lucide="calendar-check" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">Leave Requests</span></a>
+            <a href="/hrm/leave/balances" title="Leave Balances" class="sidebar-link {{navc active 'balances'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "balances")}}aria-current="page"{{/if}}><i data-lucide="wallet" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">Leave Balances</span></a>
+            <a href="/hrm/leave/types" title="Leave Types" class="sidebar-link {{navc active 'leavetypes'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "leavetypes")}}aria-current="page"{{/if}}><i data-lucide="list-checks" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">Leave Types</span></a>
+          </div>
+        </div>
+
+        <div class="mt-1" data-group="movement">
+          <button type="button" class="sidebar-group-button w-full flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70 hover:text-white" aria-expanded="false" title="Employee Movement"><i data-lucide="user-minus" class="w-[18px] h-[18px] shrink-0"></i><span class="sidebar-copy flex-1 text-left font-semibold">Employee Movement</span><i data-lucide="chevron-right" class="sidebar-chevron w-4 h-4"></i></button>
+          <div class="sidebar-submenu ml-3 pl-3 border-l border-slate-800" data-open="false"><a href="/hrm/resignations" title="Resignations" class="sidebar-link {{navc active 'resignations'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "resignations")}}aria-current="page"{{/if}}><i data-lucide="user-round-minus" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">Resignations</span></a></div>
+        </div>
+
+        <div class="mt-1" data-group="reports">
+          <button type="button" class="sidebar-group-button w-full flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70 hover:text-white" aria-expanded="false" title="Reports & Analytics"><i data-lucide="chart-no-axes-combined" class="w-[18px] h-[18px] shrink-0"></i><span class="sidebar-copy flex-1 text-left font-semibold">Reports &amp; Analytics</span><i data-lucide="chevron-right" class="sidebar-chevron w-4 h-4"></i></button>
+          <div class="sidebar-submenu ml-3 pl-3 border-l border-slate-800" data-open="false"><a href="/hrm/reports" title="Reports" class="sidebar-link {{navc active 'reports'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "reports")}}aria-current="page"{{/if}}><i data-lucide="file-chart-column" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">Reports</span></a></div>
+        </div>
+
+        {{#if isAdmin}}
+        <div class="mt-1" data-group="admin">
+          <button type="button" class="sidebar-group-button w-full flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70 hover:text-white" aria-expanded="false" title="System Administration"><i data-lucide="settings" class="w-[18px] h-[18px] shrink-0"></i><span class="sidebar-copy flex-1 text-left font-semibold">System Administration</span><i data-lucide="chevron-right" class="sidebar-chevron w-4 h-4"></i></button>
+          <div class="sidebar-submenu ml-3 pl-3 border-l border-slate-800" data-open="false">
+            <a href="/hrm/users" title="User Accounts" class="sidebar-link {{navc active 'users'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "users")}}aria-current="page"{{/if}}><i data-lucide="users-round" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">User Accounts</span></a>
+            <a href="/hrm/api-keys" title="API Keys & Integrations" class="sidebar-link {{navc active 'api_keys'}} flex items-center gap-3 rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "api_keys")}}aria-current="page"{{/if}}><i data-lucide="key-round" class="w-[17px] h-[17px] shrink-0"></i><span class="sidebar-copy">API Keys &amp; Integrations</span></a>
+          </div>
+        </div>
+        {{/if}}
       {{else}}
-    <a
-      class="{{navc active 'profile'}} block px-3 py-2 text-[14px] text-slate-200"
-      href="/hrm/me"
-    >My Profile</a>
-    {{/if}}
-      <div
-        class="px-3 pt-4 pb-1 text-[10px] uppercase tracking-[0.2em] text-slate-500"
-      >
-        Time &amp; Leave
-      </div>
-      <a
-        class="
-          {{navc
-          active
-          'attendance'}}
-          block
-          px-3
-          py-1.5
-          text-[14px]
-          text-slate-200
-        "
-        href="/hrm/attendance"
-      >Attendance</a>
-      <a
-        class="{{navc active 'calendar'}} block px-3 py-1.5 text-[14px] text-slate-200"
-        href="/hrm/attendance/calendar"
-      >Calendar</a>
-      <a
-        class="{{navc active 'leave'}} block px-3 py-1.5 text-[14px] text-slate-200"
-        href="/hrm/leave"
-      >Leave Requests</a>
-      <a
-        class="{{navc active 'balances'}} block px-3 py-1.5 text-[14px] text-slate-200"
-        href="/hrm/leave/balances"
-      >Leave Balances</a>
-      {{#if isHR}}
-        <a
-          class="
-            {{navc
-            active
-            'leavetypes'}}
-            block
-            px-3
-            py-1.5
-            text-[14px]
-            text-slate-200
-          "
-          href="/hrm/leave/types"
-        >Leave Types</a>
-        <div
-          class="px-3 pt-4 pb-1 text-[10px] uppercase tracking-[0.2em] text-slate-500"
-        >
-          Deployment
-        </div>
-        <a
-          class="
-            {{navc
-            active
-            'assignments'}}
-            block
-            px-3
-            py-1.5
-            text-[14px]
-            text-slate-200
-          "
-          href="/hrm/assignments"
-        >Project Assignments</a>
-        <a
-          class="{{navc active 'schedules'}} block px-3 py-1.5 text-[14px] text-slate-200"
-          href="/hrm/schedules"
-        >Work Schedules</a>
-        <div
-          class="px-3 pt-4 pb-1 text-[10px] uppercase tracking-[0.2em] text-slate-500"
-        >
-          Insights
-        </div>
-        <a
-          class="{{navc active 'reports'}} block px-3 py-1.5 text-[14px] text-slate-200"
-          href="/hrm/reports"
-        >Reports</a>
-        <a
-          class="{{navc active 'resignations'}} block px-3 py-1.5 text-[14px] text-slate-200"
-          href="/hrm/resignations"
-        >Resignations</a>
-        {{#if isAdmin}}<a
-          class="{{navc active 'users'}} block px-3 py-1.5 text-[14px] text-slate-200"
-          href="/hrm/users"
-        >User Accounts</a>{{/if}}
+        <a href="/hrm/me" title="My Profile" class="sidebar-link {{navc active 'profile'}} flex items-center gap-3 rounded-lg px-3 py-2.5 text-slate-300 hover:bg-slate-800/70" {{#if (eq active "profile")}}aria-current="page"{{/if}}><i data-lucide="user-round" class="w-[18px] h-[18px] shrink-0"></i><span class="sidebar-copy">My Profile</span></a>
       {{/if}}
     </nav>
-    <div class="p-3 border-t border-slate-800 text-sm">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <div class="text-white font-medium text-base truncate">
-            {{ me.name }}
-          </div>
-          <div class="text-xs text-slate-400 truncate">{{ me.email }}</div>
+    <div class="shrink-0 p-3 border-t border-slate-800 text-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 shrink-0 rounded-lg bg-slate-700 text-white font-bold grid place-items-center text-sm" title="{{ me.name }}">{{initials me.name ""}}</div>
+        <div class="sidebar-copy min-w-0 flex-1">
+          <div class="text-white font-semibold text-sm truncate">{{ me.name }}</div>
+          <div class="text-xs text-slate-400 truncate">{{ me.role }}</div>
         </div>
-        <form class="inline" method="POST" action="/logout">
-          <input type="hidden" name="_csrf" value="{{ @root.csrf }}" />
-          <button
-            class="text-xs text-slate-400 hover:text-white cursor-pointer"
-            type="submit"
-          >Logout</button>
+        <form method="POST" action="/logout" class="sidebar-copy">
+          <input type="hidden" name="_csrf" value="{{ @root.csrf }}">
+          <button type="submit" class="w-8 h-8 grid place-items-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" title="Logout" aria-label="Logout"><i data-lucide="log-out" class="w-[17px] h-[17px]"></i></button>
         </form>
       </div>
     </div>
   </aside>
-  <div class="md:ml-64 min-h-screen flex flex-col min-w-0">
+  <div id="appShell" class="min-h-screen flex flex-col min-w-0">
     <header
       class="
         sticky

@@ -1,4 +1,4 @@
-  </main>
+commit</main>
 </div>
 
 <!-- Generic confirmation dialog -->
@@ -27,18 +27,6 @@
       m.classList.add("hidden");
       m.classList.remove("flex");
     };
-    // Mobile sidebar
-    const sb = $("#sidebar"),
-      ov = $("#overlay");
-    const toggle = (show) => {
-      sb.classList.toggle("-translate-x-full", !show);
-      ov.classList.toggle("hidden", !show);
-    };
-    $("#menuBtn").addEventListener("click", () =>
-      toggle(sb.classList.contains("-translate-x-full")),
-    );
-    ov.addEventListener("click", () => toggle(false));
-
     // Confirmation dialog for <form data-confirm="...">
     const cm = $("#confirmModal");
     let pending = null;
@@ -131,6 +119,57 @@
         } catch (e) {}
         syncThemeIcon();
       });
+
+    // Sidebar redesign behavior
+    if (window.lucide) window.lucide.createIcons();
+    const sb = $("#sidebar"), ov = $("#overlay");
+    const setDrawer = (show) => { sb?.classList.toggle("mobile-open", show); ov?.classList.toggle("hidden", !show); };
+    $("#menuBtn")?.addEventListener("click", () => setDrawer(true));
+    $("#sidebarCloseBtn")?.addEventListener("click", () => setDrawer(false));
+    ov?.addEventListener("click", () => setDrawer(false));
+
+    let collapsed = false;
+    try { collapsed = localStorage.getItem("hrmSidebarCollapsed") === "true"; } catch (_) {}
+    const applyCollapse = (value) => {
+      document.body.classList.toggle("sidebar-collapsed", value);
+      const btn = $("#sidebarCollapseBtn");
+      if (btn) {
+        btn.setAttribute("aria-label", value ? "Expand sidebar" : "Collapse sidebar");
+        btn.title = value ? "Expand sidebar" : "Collapse sidebar";
+        btn.innerHTML = `<i data-lucide="${value ? "panel-left-open" : "panel-left-close"}" class="w-[18px] h-[18px]"></i>`;
+      }
+      if (window.lucide) window.lucide.createIcons();
+    };
+    applyCollapse(collapsed);
+    $("#sidebarCollapseBtn")?.addEventListener("click", () => {
+      collapsed = !collapsed;
+      try { localStorage.setItem("hrmSidebarCollapsed", String(collapsed)); } catch (_) {}
+      applyCollapse(collapsed);
+    });
+
+    document.querySelectorAll("[data-group]").forEach((group) => {
+      const button = group.querySelector(".sidebar-group-button");
+      const menu = group.querySelector(".sidebar-submenu");
+      const open = !!group.querySelector('[aria-current="page"]');
+      button?.setAttribute("aria-expanded", String(open));
+      if (menu) menu.dataset.open = String(open);
+      if (open) button?.querySelector(".sidebar-chevron")?.setAttribute("data-lucide", "chevron-down");
+      button?.addEventListener("click", () => {
+        if (document.body.classList.contains("sidebar-collapsed") && matchMedia("(min-width: 768px)").matches) {
+          collapsed = false;
+          try { localStorage.setItem("hrmSidebarCollapsed", "false"); } catch (_) {}
+          applyCollapse(false);
+        }
+        const expanded = button.getAttribute("aria-expanded") === "true";
+        button.setAttribute("aria-expanded", String(!expanded));
+        if (menu) menu.dataset.open = String(!expanded);
+        button.querySelector(".sidebar-chevron")?.setAttribute("data-lucide", expanded ? "chevron-right" : "chevron-down");
+        if (window.lucide) window.lucide.createIcons();
+      });
+    });
+    document.querySelectorAll("#sidebar a").forEach((link) => link.addEventListener("click", () => {
+      if (matchMedia("(max-width: 767px)").matches) setDrawer(false);
+    }));
   })();
 </script>
 {{> footer}}
