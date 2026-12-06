@@ -89,6 +89,39 @@
     vertical-align: middle;
   }
   .tbl tbody tr:hover { background: rgba(239, 246, 255, 0.65); }
+
+  /* ---- Sidebar layout ---- */
+  #sidebar {
+    width: 16rem;
+    transition: transform 0.2s ease, width 0.2s ease;
+  }
+  @media (max-width: 767px) {
+    #sidebar { width: min(19rem, 88vw); }
+    /* off-canvas drawer: Tailwind's -translate-x-full hides it;
+       .mobile-open (toggled by JS) slides it in */
+    #sidebar.mobile-open { --tw-translate-x: 0%; }
+  }
+  @media (min-width: 768px) {
+    #appShell {
+      margin-left: 16rem;
+      transition: margin-left 0.2s ease;
+    }
+    body.sidebar-collapsed #sidebar { width: 4.5rem; }
+    body.sidebar-collapsed #appShell { margin-left: 4.5rem; }
+    body.sidebar-collapsed .sidebar-copy,
+    body.sidebar-collapsed .sidebar-chevron { display: none; }
+    body.sidebar-collapsed .sidebar-link,
+    body.sidebar-collapsed .sidebar-group-button {
+      justify-content: center;
+      padding-left: 0.75rem;
+      padding-right: 0.75rem;
+    }
+    body.sidebar-collapsed .sidebar-submenu { display: none !important; }
+  }
+
+  /* Collapsible nav groups: JS toggles data-open + aria-expanded */
+  .sidebar-submenu[data-open="false"] { display: none; }
+  .sidebar-submenu[data-open="true"] { display: block; }
 </style>
 <body class="bg-slate-100 text-slate-800">
   <div id="overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"
