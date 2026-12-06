@@ -17,8 +17,11 @@ import {
 } from "../../models/hrm/services/projectsAdapter.js";
 import { safe, back, plain, intOrNull } from "./_shared.js";
 
+const PAGE = 20;
+
 export const index = safe(async (req, res) => {
   const { q = "", status = "active", employeeId = "" } = req.query;
+  const page = Math.max(1, parseInt(req.query.page || "1", 10));
   const where = {};
   if (status) where.status = status;
   if (employeeId) where.employeeId = employeeId;
@@ -27,9 +30,10 @@ export const index = safe(async (req, res) => {
       { projectName: { [Op.like]: `%${q.trim()}%` } },
       { siteName: { [Op.like]: `%${q.trim()}%` } },
     ];
-  const [rows, byProject, emps, projects, sites] = await Promise.all([
-    Assignment.findAll({
+  const [result, byProject, emps, projects, sites] = await Promise.all([
+    Assignment.findAndCountAll({
       where,
+      distinct: true,
       include: [
         {
           model: Employee,
@@ -41,6 +45,8 @@ export const index = safe(async (req, res) => {
         ["projectName", "ASC"],
         ["startDate", "DESC"],
       ],
+      limit: PAGE,
+      offset: (page - 1) * PAGE,
     }),
     Assignment.findAll({
       where: { status: "active" },
@@ -60,6 +66,9 @@ export const index = safe(async (req, res) => {
     listProjects(),
     listSites(),
   ]);
+  const { rows, count } = result;
+  const pages = Math.max(1, Math.ceil(count / PAGE));
+  const qs = new URLSearchParams({ q, status, employeeId }).toString();
   res.render("hrm/assignments/index", {
     title: "Project Assignments",
     active: "assignments",
@@ -71,6 +80,12 @@ export const index = safe(async (req, res) => {
     q,
     status,
     employeeId,
+    count,
+    page,
+    pages,
+    qs,
+    prev: page > 1 ? page - 1 : null,
+    next: page < pages ? page + 1 : null,
     today: todayStr(),
   });
 });
@@ -182,17 +197,22 @@ export const remove = safe(async (req, res) => {
 // ---- Work schedules ----
 export const schedules = safe(async (req, res) => {
   const { q = "", departmentId = "" } = req.query;
+  const page = Math.max(1, parseInt(req.query.page || "1", 10));
   const where = { isActive: true };
   if (departmentId) where.departmentId = departmentId;
   if (q.trim())
     where[Op.or] = ["firstName", "lastName", "employeeNo"].map((f) => ({
       [f]: { [Op.like]: `%${q.trim()}%` },
     }));
-  const emps = await Employee.findAll({
+  const { rows: empRows, count } = await Employee.findAndCountAll({
     where,
     include: [{ model: Department, as: "department" }],
+    distinct: true,
     order: [["lastName", "ASC"]],
+    limit: PAGE,
+    offset: (page - 1) * PAGE,
   });
+  const emps = empRows;
   const map = await getScheduleMap(
     todayStr(),
     emps.map((e) => e.id),
@@ -213,12 +233,20 @@ export const schedules = safe(async (req, res) => {
         .join(" · "),
     };
   });
+  const pages = Math.max(1, Math.ceil(count / PAGE));
+  const qs = new URLSearchParams({ q, departmentId }).toString();
   res.render("hrm/schedules/index", {
     title: "Work Schedules",
     active: "schedules",
     rows,
     q,
     departmentId,
+    count,
+    page,
+    pages,
+    qs,
+    prev: page > 1 ? page - 1 : null,
+    next: page < pages ? page + 1 : null,
     today: todayStr(),
     departments: plain(await Department.findAll({ order: [["name", "ASC"]] })),
   });

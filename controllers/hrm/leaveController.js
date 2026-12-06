@@ -17,6 +17,8 @@ import {
 } from "../../models/hrm/services/hrmService.js";
 import { safe, back, plain, pick, bool } from "./_shared.js";
 
+const PAGE = 20;
+
 export const index = safe(async (req, res) => {
   const {
     status = "",
@@ -31,9 +33,11 @@ export const index = safe(async (req, res) => {
   if (leaveTypeId) where.leaveTypeId = leaveTypeId;
   if (req.hrm.isHR && employeeId) where.employeeId = employeeId;
   if (!req.hrm.isHR) where.employeeId = req.hrm.employee.id;
-  const [rows, types, emps, pending] = await Promise.all([
-    LeaveRequest.findAll({
+  const page = Math.max(1, parseInt(req.query.page || "1", 10));
+  const [result, types, emps, pending] = await Promise.all([
+    LeaveRequest.findAndCountAll({
       where,
+      distinct: true,
       order: [
         [
           LeaveRequest.sequelize.literal(
@@ -51,6 +55,8 @@ export const index = safe(async (req, res) => {
         { model: LeaveType, as: "leaveType" },
         { model: User, as: "reviewer", attributes: ["name"] },
       ],
+      limit: PAGE,
+      offset: (page - 1) * PAGE,
     }),
     LeaveType.findAll({ where: { isActive: true }, order: [["name", "ASC"]] }),
     req.hrm.isHR
@@ -66,6 +72,14 @@ export const index = safe(async (req, res) => {
       },
     }),
   ]);
+  const { rows, count } = result;
+  const pages = Math.max(1, Math.ceil(count / PAGE));
+  const qs = new URLSearchParams({
+    status,
+    leaveTypeId,
+    employeeId,
+    year,
+  }).toString();
   res.render("hrm/leave/index", {
     title: "Leave Management",
     active: "leave",
@@ -79,6 +93,12 @@ export const index = safe(async (req, res) => {
     types: plain(types),
     employees: plain(emps),
     pending,
+    count,
+    page,
+    pages,
+    qs,
+    prev: page > 1 ? page - 1 : null,
+    next: page < pages ? page + 1 : null,
     status,
     leaveTypeId,
     employeeId,
@@ -139,6 +159,7 @@ export const cancel = safe(async (req, res) => {
 export const balances = safe(async (req, res) => {
   const year = parseInt(req.query.year, 10) || new Date().getFullYear();
   const { departmentId = "", leaveTypeId = "", q = "" } = req.query;
+  const page = Math.max(1, parseInt(req.query.page || "1", 10));
   await ensureBalances(year, req.hrm.isHR ? null : [req.hrm.employee.id]);
   const empWhere = { isActive: true };
   if (!req.hrm.isHR) empWhere.id = req.hrm.employee.id;
@@ -149,8 +170,9 @@ export const balances = safe(async (req, res) => {
     }));
   const where = { year };
   if (leaveTypeId) where.leaveTypeId = leaveTypeId;
-  const rows = await LeaveBalance.findAll({
+  const { rows, count } = await LeaveBalance.findAndCountAll({
     where,
+    distinct: true,
     include: [
       {
         model: Employee,
@@ -164,7 +186,16 @@ export const balances = safe(async (req, res) => {
       [{ model: Employee, as: "employee" }, "lastName", "ASC"],
       [{ model: LeaveType, as: "leaveType" }, "name", "ASC"],
     ],
+    limit: PAGE,
+    offset: (page - 1) * PAGE,
   });
+  const pages = Math.max(1, Math.ceil(count / PAGE));
+  const qs = new URLSearchParams({
+    year: String(year),
+    departmentId,
+    leaveTypeId,
+    q,
+  }).toString();
   res.render("hrm/leave/balances", {
     title: "Leave Balances",
     active: "balances",
@@ -172,6 +203,12 @@ export const balances = safe(async (req, res) => {
     q,
     departmentId,
     leaveTypeId,
+    count,
+    page,
+    pages,
+    qs,
+    prev: page > 1 ? page - 1 : null,
+    next: page < pages ? page + 1 : null,
     rows: plain(rows).map((r) => ({ ...r, remaining: r.entitled - r.used })),
     types: plain(
       await LeaveType.findAll({

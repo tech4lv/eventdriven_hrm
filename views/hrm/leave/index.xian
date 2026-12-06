@@ -144,6 +144,7 @@
       </tbody>
     </table>
   </div>
+  {{> hrm-pager}}
 </div>
 
 <div
