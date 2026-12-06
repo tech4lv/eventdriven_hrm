@@ -152,6 +152,40 @@
   }
   html.dark .tbl td { border-top-color: #334155; }
   html.dark .tbl tbody tr:hover { background: rgba(30, 41, 59, 0.6); }
+
+  /* ---- Dark mode: remap light utility colors used across views ----
+     Views use light-only classes (text-slate-900, bg-white, ...).
+     These overrides give them readable dark equivalents. */
+  html.dark { color-scheme: dark; }
+  html.dark .text-slate-900,
+  html.dark .text-slate-800 { color: #f1f5f9; }
+  html.dark .text-slate-700 { color: #e2e8f0; }
+  html.dark .text-slate-600 { color: #cbd5e1; }
+  html.dark .text-slate-500 { color: #94a3b8; }
+  html.dark .bg-white { background-color: #1e293b; }
+  /* descendant-scoped so <body> itself keeps the darker #020617 */
+  html.dark body .bg-slate-50 { background-color: #0f172a; }
+  html.dark body .bg-slate-100 { background-color: #1e293b; }
+  html.dark .border-slate-100 { border-color: #1e293b; }
+  html.dark .border-slate-200 { border-color: #334155; }
+  /* accent text that was tuned for light backgrounds */
+  html.dark .text-red-600,
+  html.dark .text-red-700 { color: #f87171; }
+  html.dark .text-emerald-600,
+  html.dark .text-emerald-700 { color: #34d399; }
+  html.dark .text-sky-600 { color: #38bdf8; }
+  html.dark .text-blue-600,
+  html.dark .text-blue-700 { color: #60a5fa; }
+  html.dark .text-amber-600,
+  html.dark .text-amber-700 { color: #fbbf24; }
+  html.dark .text-green-600 { color: #4ade80; }
+  /* light tinted badge/card backgrounds */
+  html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.12); }
+  html.dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.12); }
+  html.dark .bg-blue-50 { background-color: rgba(59, 130, 246, 0.12); }
+  html.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.15); }
+  html.dark .border-emerald-200 { border-color: rgba(52, 211, 153, 0.3); }
+  html.dark .border-red-200 { border-color: rgba(248, 113, 113, 0.3); }
 </style>
 <body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
   <div id="overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"
