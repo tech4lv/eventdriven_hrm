@@ -122,8 +122,38 @@
   /* Collapsible nav groups: JS toggles data-open + aria-expanded */
   .sidebar-submenu[data-open="false"] { display: none; }
   .sidebar-submenu[data-open="true"] { display: block; }
+
+  /* ---- Dark mode (toggled via .dark on <html>, persisted in localStorage) ---- */
+  html.dark body { background: #020617; color: #e2e8f0; }
+  html.dark .card {
+    background: #1e293b;
+    border-color: #334155;
+    box-shadow: none;
+  }
+  html.dark .btn-ghost {
+    background: #1e293b;
+    border-color: #475569;
+    color: #e2e8f0;
+  }
+  html.dark .btn-ghost:hover { background: #273549; }
+  html.dark .inp {
+    background: #0f172a;
+    border-color: #475569;
+    color: #e2e8f0;
+  }
+  html.dark .inp:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 2px #1e3a8a;
+  }
+  html.dark .lbl { color: #94a3b8; }
+  html.dark .tbl th {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+  html.dark .tbl td { border-top-color: #334155; }
+  html.dark .tbl tbody tr:hover { background: rgba(30, 41, 59, 0.6); }
 </style>
-<body class="bg-slate-100 text-slate-800">
+<body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
   <div id="overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"
   ></div>
   <aside
@@ -222,9 +252,11 @@
         top-0
         z-20
         bg-white/90
+        dark:bg-slate-900/90
         backdrop-blur
         border-b
         border-slate-200
+        dark:border-slate-800
         px-4
         md:px-6
         h-14
@@ -276,8 +308,11 @@
             rounded-lg
             border
             border-emerald-200
+            dark:border-emerald-500/30
             bg-emerald-50
+            dark:bg-emerald-500/10
             text-emerald-800
+            dark:text-emerald-300
             px-4
             py-3
             text-sm
@@ -293,8 +328,11 @@
             rounded-lg
             border
             border-red-200
+            dark:border-red-500/30
             bg-red-50
+            dark:bg-red-500/10
             text-red-800
+            dark:text-red-300
             px-4
             py-3
             text-sm
