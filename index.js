@@ -225,11 +225,13 @@ export const startServer = (port = PORT) => {
   });
 };
 
-// Auto-start only when executed directly (node index.js).
+// Auto-start only when executed directly (node index.js) or under a process
+// manager like PM2 (which wraps the script, so argv[1] is not index.js).
 // When imported by electron/main.js, Electron manages the server lifecycle.
 const isDirectRun =
   process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const underPM2 = !!process.env.PM2_HOME;
 
-if (isDirectRun && !process.env.XIAN_ELECTRON) {
+if ((isDirectRun || underPM2) && !process.env.XIAN_ELECTRON) {
   startServer();
 }
