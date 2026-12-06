@@ -262,7 +262,7 @@ export const index = safe(async (req, res) => {
         [columns, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n"),
     );
   }
-  const perPage = 100;
+  const perPage = 10;
   const totalRows = rows.length;
   const pages = Math.max(1, Math.ceil(totalRows / perPage));
   const page = Math.min(

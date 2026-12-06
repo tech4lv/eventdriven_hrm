@@ -17,7 +17,7 @@ import {
 } from "../../models/hrm/services/hrmService.js";
 import { safe, back, plain, pick, bool } from "./_shared.js";
 
-const PAGE = 20;
+const PAGE = 10;
 
 export const index = safe(async (req, res) => {
   const {

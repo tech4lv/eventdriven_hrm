@@ -31,7 +31,7 @@ import {
 import { safe, back, plain, pick, bool, intOrNull } from "./_shared.js";
 import { PASSWORD_RE, PASSWORD_RULES } from "../validators.js";
 
-const PAGE = 12;
+const PAGE = 10;
 const STATUSES = [
   "probationary",
   "regular",

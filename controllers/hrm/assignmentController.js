@@ -17,7 +17,7 @@ import {
 } from "../../models/hrm/services/projectsAdapter.js";
 import { safe, back, plain, intOrNull } from "./_shared.js";
 
-const PAGE = 20;
+const PAGE = 10;
 
 export const index = safe(async (req, res) => {
   const { q = "", status = "active", employeeId = "" } = req.query;
