@@ -53,7 +53,7 @@ const emailFor = (emp) =>
   `${emp.firstName}.${emp.lastName}@${DOMAIN}`.toLowerCase().replace(/\s+/g, "");
 
 const tempPassword = (emp) =>
-  `${emp.firstName}@${emp.lastName}2024`;
+  `${emp.firstName}@${emp.lastName}2024`.replace(/\s+/g, "");
 
 for (const m of HRM_MODELS) await m.sync();
 
