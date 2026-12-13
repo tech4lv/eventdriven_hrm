@@ -1,5 +1,5 @@
 /*
-  Demo data for the HRM module (idempotent: does nothing if departments already exist).
+  Reconciles canonical HRM data (idempotent for employees and organizational records).
   Usage: npm run hrm:seed [-- --admin you@email.com]
     --admin <email>  promotes an existing registered user to the admin role
   If no admin exists and none is given, a demo admin is created (change the password!).
@@ -16,7 +16,6 @@ import {
   Attendance,
   LeaveType,
   LeaveRequest,
-  Assignment,
 } from "./index.js";
 import {
   todayStr,
@@ -75,57 +74,74 @@ for (const [name, days, paid] of [
     await t.update({ defaultDays: days, isPaid: paid, isActive: true });
   else await LeaveType.create({ name, defaultDays: days, isPaid: paid });
 }
-if (await Department.count()) {
-  console.log("ℹ️  HRM data already present; skipping demo data.");
-  await sequelize.close();
-  process.exit(0);
-}
+
+// Canonical department and employee records. Existing records are retained but
+// deactivated so the agreed records replace the old directory consistently.
+await Department.update({ isActive: false }, { where: {} });
+await Department.update({ code: null }, { where: { isActive: false } });
+await Position.update({ isActive: false }, { where: {} });
+await Employee.update({ isActive: false }, { where: {} });
 
 const dep = {};
 for (const [name, code] of [
-  ["Engineering", "ENG"],
-  ["Construction Operations", "OPS"],
-  ["Safety & Compliance", "HSE"],
   ["Administration", "ADM"],
-  ["Procurement Liaison", "PRC"],
-])
-  dep[code] = await Department.create({ name, code });
+  ["Human Resources", "HR"],
+  ["Inventory", "INV"],
+  ["Supply", "SUP"],
+  ["Payroll", "PAY"],
+  ["Accounting", "ACC"],
+  ["Sales", "SAL"],
+  ["Operations", "OPS"],
+]) {
+  const existing = await Department.findOne({ where: { name } });
+  dep[code] = existing
+    ? await existing.update({ code, isActive: true })
+    : await Department.create({ name, code, isActive: true });
+}
+
 const pos = {};
 for (const [title, code] of [
-  ["Project Engineer", "ENG"],
-  ["Civil Engineer", "ENG"],
-  ["Site Foreman", "OPS"],
-  ["Mason", "OPS"],
-  ["Carpenter", "OPS"],
-  ["Heavy Equipment Operator", "OPS"],
-  ["Safety Officer", "HSE"],
-  ["HR Officer", "ADM"],
-  ["Admin Assistant", "ADM"],
-  ["Liaison Officer", "PRC"],
-])
-  pos[title] = await Position.create({ title, departmentId: dep[code].id });
+  ["General Manager", "ADM"],
+  ["HR Officer", "HR"],
+  ["HR Assistant", "HR"],
+  ["Inventory Officer", "INV"],
+  ["Warehouse Staff", "INV"],
+  ["Stock Clerk", "INV"],
+  ["Purchasing Officer", "SUP"],
+  ["Supplier Coordinator", "SUP"],
+  ["Payroll Officer", "PAY"],
+  ["Payroll Assistant", "PAY"],
+  ["Accountant", "ACC"],
+  ["Accounting Clerk", "ACC"],
+  ["Sales Representative", "SAL"],
+  ["Operations Staff", "OPS"],
+  ["Delivery Driver", "OPS"],
+]) {
+  const existing = await Position.findOne({
+    where: { title, departmentId: dep[code].id },
+  });
+  pos[title] = existing
+    ? await existing.update({ isActive: true })
+    : await Position.create({ title, departmentId: dep[code].id, isActive: true });
+}
+
 const today = todayStr();
 const people = [
-  ["Maria", "Santos", "Mindoro Cruz", "female", "HR Officer", "ADM", "regular"],
-  ["Juan", "Dela Cruz", null, "male", "Project Engineer", "ENG", "regular"],
-  ["Ana", "Reyes", null, "female", "Civil Engineer", "ENG", "regular"],
-  ["Pedro", "Ramos", null, "male", "Site Foreman", "OPS", "regular"],
-  ["Jose", "Bautista", null, "male", "Mason", "OPS", "project-based"],
-  ["Mario", "Garcia", null, "male", "Carpenter", "OPS", "project-based"],
-  [
-    "Luis",
-    "Mendoza",
-    null,
-    "male",
-    "Heavy Equipment Operator",
-    "OPS",
-    "contractual",
-  ],
-  ["Rosa", "Villanueva", null, "female", "Safety Officer", "HSE", "regular"],
-  ["Carla", "Flores", null, "female", "Admin Assistant", "ADM", "probationary"],
-  ["Noel", "Aquino", null, "male", "Mason", "OPS", "project-based"],
-  ["Elena", "Torres", null, "female", "Liaison Officer", "PRC", "regular"],
-  ["Ramon", "Castillo", null, "male", "Carpenter", "OPS", "probationary"],
+  ["Roberto", "Santos", null, "male", "General Manager", "ADM", "regular"],
+  ["Maria", "Reyes", null, "female", "HR Officer", "HR", "regular"],
+  ["Angela", "Cruz", null, "female", "HR Assistant", "HR", "regular"],
+  ["Pedro", "Ramos", null, "male", "Inventory Officer", "INV", "regular"],
+  ["Jose", "Bautista", null, "male", "Warehouse Staff", "INV", "regular"],
+  ["Mario", "Garcia", null, "male", "Stock Clerk", "INV", "regular"],
+  ["Carlo", "Mendoza", null, "male", "Purchasing Officer", "SUP", "regular"],
+  ["Ana", "Flores", null, "female", "Supplier Coordinator", "SUP", "regular"],
+  ["Elena", "Torres", null, "female", "Payroll Officer", "PAY", "regular"],
+  ["Carla", "Flores", null, "female", "Payroll Assistant", "PAY", "regular"],
+  ["Ramon", "Castillo", null, "male", "Accountant", "ACC", "regular"],
+  ["Mark", "Dela Cruz", null, "male", "Accounting Clerk", "ACC", "regular"],
+  ["John", "Garcia", null, "male", "Sales Representative", "SAL", "regular"],
+  ["Luis", "Mendoza", null, "male", "Operations Staff", "OPS", "regular"],
+  ["Noel", "Aquino", null, "male", "Delivery Driver", "OPS", "regular"],
 ].map(
   ([firstName, lastName, middleName, sex, position, d, employmentStatus]) => ({
     firstName,
@@ -140,32 +156,40 @@ const people = [
 
 const emps = [];
 for (const [i, p] of people.entries()) {
-  emps.push(
-    await Employee.create({
-      employeeNo: await nextEmployeeNo(),
-      firstName: p.firstName,
-      middleName: p.middleName,
-      lastName: p.lastName,
-      sex: p.sex,
-      phone: `0917${String(1000000 + i * 1111).slice(0, 7)}`,
-      email: `${p.firstName}.${p.lastName}@rektabuild.local`
-        .toLowerCase()
-        .replace(/ /g, ""),
-      address: "Cabuyao, Laguna",
-      hireDate: addDays(today, -400 + i * 20),
-      employmentStatus: p.employmentStatus,
-      departmentId: dep[p.d].id,
-      positionId: pos[p.position].id,
-    }),
-  );
+  let emp = await Employee.findOne({
+    where: { firstName: p.firstName, lastName: p.lastName },
+  });
+  const fields = {
+    middleName: p.middleName,
+    sex: p.sex,
+    phone: `0917${String(1000000 + i * 1111).slice(0, 7)}`,
+    email: `${p.firstName}.${p.lastName}@rektabuild.local`
+      .toLowerCase()
+      .replace(/ /g, ""),
+    address: "Cabuyao, Laguna",
+    hireDate: emp?.hireDate || addDays(today, -400 + i * 20),
+    employmentStatus: p.employmentStatus,
+    departmentId: dep[p.d].id,
+    positionId: pos[p.position].id,
+    isActive: true,
+  };
+  emp = emp
+    ? await emp.update(fields)
+    : await Employee.create({
+        employeeNo: await nextEmployeeNo(),
+        firstName: p.firstName,
+        lastName: p.lastName,
+        ...fields,
+      });
+  emps.push(emp);
 }
 await Employee.update(
-  { supervisorId: emps[3].id },
-  { where: { id: [emps[4].id, emps[5].id, emps[9].id, emps[11].id] } },
+  { supervisorId: emps[0].id },
+  { where: { id: emps.slice(1).map((e) => e.id) } },
 );
 // Link the demo hr_staff login to Maria's employee record so she gets self-service + HR access
 const hrUser = await User.findOne({ where: { role: "hr_staff" } });
-if (hrUser) await emps[0].update({ userId: hrUser.id });
+if (hrUser) await emps[1].update({ userId: hrUser.id });
 
 // Attendance for the past 14 days (deterministic pseudo-random pattern)
 for (const [i, e] of emps.entries())
@@ -220,29 +244,7 @@ const done = await LeaveRequest.create({
 const admin = await User.findOne({ where: { role: "admin" } });
 await approveLeave(done.id, admin.id, "Approved");
 
-const projects = [
-  ["Riverside Condominium Tower", "Block A, Cabuyao"],
-  ["Laguna Bypass Road Phase 2", "Km 12 Station"],
-  ["Cabuyao Public Market Rehab", "Poblacion Site"],
-];
-for (const [i, e] of emps.slice(1).entries()) {
-  const [projectName, siteName] = projects[i % 3];
-  await Assignment.create({
-    employeeId: e.id,
-    projectName,
-    siteName,
-    roleOnProject: e.employmentStatus === "regular" ? "Supervision" : "Crew",
-    startDate: addDays(today, -60),
-  });
-}
-await WorkSchedule.create({
-  employeeId: emps[7].id,
-  workDays: "1,2,3,4,5",
-  shiftStart: "07:00:00",
-  shiftEnd: "16:00:00",
-  effectiveFrom: addDays(today, -90),
-});
 console.log(
-  `✅ Seeded ${emps.length} employees, attendance, leave, and assignments.`,
+  `✅ Seeded ${emps.length} employees, attendance, leave.`,
 );
 await sequelize.close();

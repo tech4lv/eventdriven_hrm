@@ -14,7 +14,6 @@ import {
   Attendance,
   LeaveBalance,
   LeaveType,
-  Assignment,
   User,
 } from "../../models/hrm/index.js";
 import { HrmError, todayStr } from "../../models/hrm/services/hrmUtils.js";
@@ -36,7 +35,6 @@ const STATUSES = [
   "probationary",
   "regular",
   "contractual",
-  "project-based",
   "resigned",
   "terminated",
 ];
@@ -375,27 +373,11 @@ export const deactivate = safe(async (req, res) => {
   const emp = await Employee.findByPk(req.params.id);
   if (!emp) return res.redirect("/hrm/employees");
   const today = todayStr();
-  const ended = [];
-  await sequelize.transaction(async (t) => {
-    await emp.update({ isActive: false }, { transaction: t });
-    const active = await Assignment.findAll({
-      where: { employeeId: emp.id, status: "active" },
-      transaction: t,
-    });
-    for (const a of active) {
-      const next =
-        a.startDate > today
-          ? { status: "cancelled", endDate: null }
-          : { status: "completed", endDate: today };
-      await a.update(next, { transaction: t });
-      ended.push({ id: a.id, employeeId: emp.id, status: next.status });
-    }
-  });
+  await emp.update({ isActive: false });
   hrmEvents.emit("employee.statusChanged", {
     id: emp.id,
     to: emp.employmentStatus,
   });
-  for (const e of ended) hrmEvents.emit("assignment.changed", e);
   req.flash(
     "success_msg",
     `${emp.fullName} was deactivated. Records are kept for history.`,
@@ -440,21 +422,12 @@ export const show = safe(async (req, res) => {
   const today = todayStr(),
     year = Number(today.slice(0, 4));
   await ensureBalances(year, [id]);
-  const [docs, schedule, assignments, balances, recent, summary] =
-    await Promise.all([
+  const [docs, schedule, balances, recent, summary] = await Promise.all([
       EmployeeDocument.findAll({
         where: { employeeId: id },
         order: [["createdAt", "DESC"]],
       }),
       getSchedule(id, today),
-      Assignment.findAll({
-        where: { employeeId: id },
-        order: [
-          ["status", "ASC"],
-          ["startDate", "DESC"],
-        ],
-        limit: 8,
-      }),
       LeaveBalance.findAll({
         where: { employeeId: id, year },
         include: [{ model: LeaveType, as: "leaveType" }],
@@ -472,7 +445,6 @@ export const show = safe(async (req, res) => {
     employee: plain(emp),
     docs: plain(docs),
     schedule,
-    assignments: plain(assignments),
     balances: plain(balances).map((b) => ({
       ...b,
       remaining: b.entitled - b.used,

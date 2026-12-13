@@ -22,7 +22,6 @@ import {
   LeaveRequest,
   Attendance,
   WorkSchedule,
-  Assignment,
 } from "../models/hrm/index.js";
 import { registerHelpers } from "../controllers/hrm/_shared.js";
 import * as dashboard from "../controllers/hrm/dashboardController.js";
@@ -30,11 +29,11 @@ import * as employees from "../controllers/hrm/employeeController.js";
 import * as attendance from "../controllers/hrm/attendanceController.js";
 import * as leave from "../controllers/hrm/leaveController.js";
 import * as organization from "../controllers/hrm/orgController.js";
-import * as assignments from "../controllers/hrm/assignmentController.js";
 import * as reports from "../controllers/hrm/reportController.js";
 import * as users from "../controllers/hrm/userController.js";
 import * as svc from "../models/hrm/services/hrmService.js";
 import * as apiKeys from "../controllers/hrm/apiKeyController.js";
+import * as schedules from "../controllers/hrm/scheduleController.js";
 
 registerHelpers();
 const routes = express.Router();
@@ -100,15 +99,11 @@ routes.post("/positions", requireHR, organization.posCreate);
 routes.post("/positions/:id", requireHR, organization.posUpdate);
 routes.post("/positions/:id/delete", requireAdmin, organization.posDelete);
 
-// Assignments & schedules
-routes.get("/assignments", requireHR, assignments.index);
-routes.post("/assignments", requireHR, assignments.create);
-routes.post("/assignments/:id", requireHR, assignments.update);
-routes.post("/assignments/:id/end", requireHR, assignments.end);
-routes.post("/assignments/:id/delete", requireAdmin, assignments.remove);
-routes.get("/schedules", requireHR, assignments.schedules);
-routes.post("/schedules", requireHR, assignments.saveSchedule);
+// Work schedules
+routes.get("/schedules", requireHR, schedules.schedules);
+routes.post("/schedules", requireHR, schedules.saveSchedule);
 
+// Reports
 routes.get("/reports", requireHR, reports.index);
 
 // Resignations & user accounts (admin only)
@@ -260,39 +255,6 @@ api.get(
         ["resignationReviewedAt", "DESC"],
       ],
       limit: pageLimit(r.query.limit, 200, 500),
-      offset: pageOffset(r.query.offset),
-    });
-  }),
-);
-
-// ---- Projects & assignments ----
-api.get(
-  "/projects",
-  j(() => svc.listProjectReferences()),
-);
-api.get(
-  "/projects/:key/employees",
-  j((r) => svc.getEmployeesByProject(r.params.key)),
-);
-api.get(
-  "/assignments",
-  j((r) => {
-    const where = {};
-    const employeeId = intParam(r.query.employeeId);
-    const projectId = intParam(r.query.projectId);
-    if (employeeId) where.employeeId = employeeId;
-    if (projectId) where.projectId = projectId;
-    if (r.query.projectName) where.projectName = String(r.query.projectName);
-    if (r.query.status) where.status = String(r.query.status);
-    Object.assign(
-      where,
-      periodOverlap(dateParam(r.query.from), dateParam(r.query.to)),
-    );
-    return Assignment.findAll({
-      where,
-      include: [empBrief],
-      order: [["startDate", "DESC"], ["id", "DESC"]],
-      limit: pageLimit(r.query.limit),
       offset: pageOffset(r.query.offset),
     });
   }),

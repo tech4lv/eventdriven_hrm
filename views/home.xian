@@ -74,7 +74,7 @@
           <p
             class="mt-5 text-slate-300 text-[17px] max-w-[620px] leading-relaxed"
           >
-            Employee records, daily attendance, leave, work schedules and project assignments — all in one place for your construction crew.
+            Employee records, daily attendance, leave and work schedules — all in one place for your crew.
           </p>
 
           <div class="mt-7 flex flex-wrap gap-3">
@@ -194,10 +194,10 @@
             04
           </div>
           <h3 class="mt-4 text-[28px] font-bold text-white leading-none">
-            Projects
+            Reports
           </h3>
           <p class="mt-4 text-[16px] text-slate-400 leading-relaxed">
-            Assign crews to sites and manage work schedules.
+            Generate employee, attendance and leave reports.
           </p>
         </div>
       </div>

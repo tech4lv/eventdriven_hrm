@@ -96,7 +96,6 @@ const COLORS = {
   regular: "emerald",
   probationary: "amber",
   contractual: "sky",
-  "project-based": "violet",
   resigned: "slate",
   terminated: "red",
   not_in: "slate",

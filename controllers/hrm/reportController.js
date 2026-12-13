@@ -6,7 +6,6 @@ import {
   Attendance,
   LeaveRequest,
   LeaveType,
-  Assignment,
 } from "../../models/hrm/index.js";
 import {
   todayStr,
@@ -21,7 +20,6 @@ const TYPES = {
   attendance: "Attendance Summary",
   attendance_log: "Attendance Log (daily)",
   leave: "Leave Report",
-  assignments: "Employee Assignment Report",
 };
 const label = (s) =>
   s
@@ -194,43 +192,6 @@ async function build(type, f) {
       ]),
     };
   }
-  const where = {
-    startDate: { [Op.lte]: f.to },
-    [Op.or]: [{ endDate: null }, { endDate: { [Op.gte]: f.from } }],
-  };
-  if (f.status) where.status = f.status;
-  const rows = await Assignment.findAll({
-    where,
-    include: [empInc()],
-    order: [
-      ["projectName", "ASC"],
-      ["startDate", "DESC"],
-    ],
-  });
-  return {
-    columns: [
-      "Project",
-      "Site",
-      "Employee No",
-      "Name",
-      "Department",
-      "Role on Project",
-      "Start",
-      "End",
-      "Status",
-    ],
-    rows: rows.map((a) => [
-      a.projectName,
-      a.siteName,
-      a.employee.employeeNo,
-      a.employee.fullName,
-      a.employee.department?.name,
-      a.roleOnProject,
-      a.startDate,
-      a.endDate || "Ongoing",
-      label(a.status),
-    ]),
-  };
 }
 
 export const csvCell = (v) => {

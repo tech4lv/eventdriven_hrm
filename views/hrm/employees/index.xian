@@ -130,7 +130,7 @@
                     action="/hrm/employees/{{ id }}/deactivate"
                     data-title="Deactivate employee"
                     data-btn="Deactivate"
-                    data-confirm="Deactivate {{ fullName }}? Their attendance and leave history are kept, and active project assignments will be ended."
+                    data-confirm="Deactivate {{ fullName }}? Their attendance and leave history will be kept."
                   >
                     {{> hrm-csrf}}<button class="btn-danger btn-sm"
                     >Deactivate</button>

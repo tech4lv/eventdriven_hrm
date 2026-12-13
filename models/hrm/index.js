@@ -88,7 +88,6 @@ export const Employee = sequelize.define(
         "probationary",
         "regular",
         "contractual",
-        "project-based",
         "resigned",
         "terminated",
       ),
@@ -261,44 +260,10 @@ export const LeaveAudit = sequelize.define(
   },
 );
 
-export const Assignment = sequelize.define(
-  "HrmProjectAssignment",
-  {
-    projectId: { type: D.INTEGER, allowNull: true }, // reference to the module that owns projects (no FK yet)
-    projectName: {
-      type: D.STRING(150),
-      allowNull: false,
-      validate: { notEmpty: true },
-    },
-    siteName: { type: D.STRING(150), allowNull: true },
-    roleOnProject: { type: D.STRING(100), allowNull: true },
-    startDate: { type: D.DATEONLY, allowNull: false },
-    endDate: { type: D.DATEONLY, allowNull: true },
-    status: {
-      type: D.ENUM("active", "completed", "cancelled"),
-      allowNull: false,
-      defaultValue: "active",
-    },
-    notes: { type: D.STRING(255), allowNull: true },
-  },
-  {
-    tableName: "hrm_project_assignments",
-    indexes: [
-      { fields: ["employeeId", "status"] },
-      { fields: ["status", "startDate"] },
-      { fields: ["projectName"] },
-    ],
-  },
-);
-
 export const HrmApiKey = sequelize.define(
   "HrmApiKey",
   {
-    name: {
-      type: D.STRING(100),
-      allowNull: false,
-      validate: { notEmpty: true },
-    },
+    name: { type: D.STRING(100), allowNull: false, validate: { notEmpty: true } },
     prefix: { type: D.STRING(24), allowNull: false },
     keyHash: { type: D.STRING(64), allowNull: false, unique: true },
     role: {
@@ -384,7 +349,6 @@ childOf(AttendanceAudit, "attendanceAudits");
 childOf(LeaveBalance, "leaveBalances");
 childOf(LeaveRequest, "leaveRequests");
 childOf(LeaveAudit, "leaveAudits");
-childOf(Assignment, "assignments");
 
 EmployeeDocument.belongsTo(User, {
   foreignKey: fk("uploadedBy", true),
@@ -439,7 +403,6 @@ export const HRM_MODELS = [
   LeaveBalance,
   LeaveRequest,
   LeaveAudit,
-  Assignment,
   HrmApiKey,
 ];
 export { sequelize, User };

@@ -21,7 +21,6 @@ import {
   LeaveBalance,
   LeaveRequest,
   LeaveAudit,
-  Assignment,
 } from "../index.js";
 import {
   HrmError,
@@ -43,7 +42,7 @@ import {
 } from "./hrmUtils.js";
 
 export { HrmError };
-/** Events: employee.created, employee.updated, employee.statusChanged, assignment.changed, leave.reviewed */
+/** Events: employee.created, employee.updated, employee.statusChanged, leave.reviewed */
 export const hrmEvents = new EventEmitter();
 
 const attendanceSnapshot = (r) => {
@@ -916,36 +915,17 @@ export async function reviewResignation(
       return { emp, ended: [] };
     }
     // Approved: employment ends on the last working day (or today if past).
-    const today = todayStr();
-    const lastDay =
-      emp.resignationDate && emp.resignationDate > today
-        ? emp.resignationDate
-        : today;
-    const ended = [];
-    const active = await Assignment.findAll({
-      where: { employeeId: emp.id, status: "active" },
-      transaction: t,
-    });
-    for (const a of active) {
-      const next =
-        a.startDate > lastDay
-          ? { status: "cancelled", endDate: null }
-          : { status: "completed", endDate: lastDay };
-      await a.update(next, { transaction: t });
-      ended.push({ id: a.id, employeeId: emp.id, status: next.status });
-    }
     await emp.update(
       { ...review, employmentStatus: "resigned", isActive: false },
       { transaction: t },
     );
-    return { emp, ended };
+    return { emp, ended: [] };
   });
-  if (result.ended.length || result.emp.resignationStatus === "approved") {
+  if (result.emp.resignationStatus === "approved") {
     hrmEvents.emit("employee.statusChanged", {
       id: result.emp.id,
       to: result.emp.employmentStatus,
     });
-    for (const e of result.ended) hrmEvents.emit("assignment.changed", e);
   }
   return result.emp;
 }
@@ -1002,76 +982,7 @@ export async function listActiveEmployees({
   });
   return rows.map(slim);
 }
-/** Distinct active project references HRM knows about; other modules align by projectId or projectName. */
-export async function listProjectReferences() {
-  const rows = await Assignment.findAll({
-    where: { status: "active" },
-    attributes: ["projectId", "projectName", "siteName"],
-    group: ["projectId", "projectName", "siteName"],
-    order: [
-      ["projectName", "ASC"],
-      ["siteName", "ASC"],
-    ],
-    raw: true,
-  });
-  const seen = new Map();
-  for (const r of rows) {
-    const projectName = normLabel(r.projectName);
-    if (!projectName) continue;
-    const siteName = normLabel(r.siteName);
-    const key = `${r.projectId ?? "name"}|${projectName.toLowerCase()}|${(
-      siteName || ""
-    ).toLowerCase()}`;
-    if (!seen.has(key))
-      seen.set(key, { projectId: r.projectId ?? null, projectName, siteName });
-  }
-  return [...seen.values()].sort(
-    (a, b) =>
-      a.projectName.localeCompare(b.projectName) ||
-      (a.siteName || "").localeCompare(b.siteName || ""),
-  );
-}
 
-/** Active workers on a project; key may be projectId (number) or normalized project name. */
-export async function getEmployeesByProject(key) {
-  const where = {
-    status: "active",
-    ...(/^\d+$/.test(String(key))
-      ? { projectId: Number(key) }
-      : { projectName: normLabel(key) }),
-  };
-  const rows = await Assignment.findAll({
-    where,
-    include: [{ model: Employee, as: "employee", include: empInclude }],
-  });
-  return rows.map((a) => ({
-    ...slim(a.employee),
-    assignment: {
-      id: a.id,
-      projectId: a.projectId,
-      projectName: a.projectName,
-      siteName: a.siteName,
-      roleOnProject: a.roleOnProject,
-      startDate: a.startDate,
-      endDate: a.endDate,
-    },
-  }));
-}
-export async function getHeadcountByDepartment() {
-  const rows = await Employee.findAll({
-    where: { isActive: true },
-    attributes: ["departmentId", [fn("COUNT", col("HrmEmployee.id")), "count"]],
-    group: ["departmentId"],
-    include: [{ model: Department, as: "department", attributes: ["name"] }],
-    raw: true,
-    nest: true,
-  });
-  return rows.map((r) => ({
-    departmentId: r.departmentId,
-    department: r.department?.name || "Unassigned",
-    count: Number(r.count),
-  }));
-}
 /** Attendance facts for a period (no pay computation). */
 export async function getAttendanceSummary(employeeId, from, to) {
   const recs = await Attendance.findAll({
@@ -1307,4 +1218,12 @@ export async function getPayrollInputs(from, to, { departmentId } = {}) {
       };
     }),
   );
+}
+
+export async function listProjectReferences() {
+  return [];
+}
+
+export async function getEmployeesByProject() {
+  return [];
 }
