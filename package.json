@@ -23,6 +23,7 @@
     "hrm:migrate": "node models/hrm/migrate-hrm.js",
     "hrm:seed": "node models/hrm/seed-hrm.js",
     "hrm:admin": "node models/hrm/create-admin.js",
+    "hrm:accounts": "node models/hrm/provision-accounts.js",
     "format": "prettier --write \"controllers/**/*.js\" \"models/**/*.js\" \"middleware/**/*.js\" \"routes/**/*.js\" \"*.js\" && prettier --write --plugin=@poliklot/prettier-plugin-handlebars --parser handlebars \"views/**/*.xian\""
   },
   "dependencies": {

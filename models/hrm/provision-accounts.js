@@ -1,0 +1,175 @@
+/*
+  Provisions login accounts for active employees and links them via userId.
+
+  Role mapping (department/position based, NOT name-based):
+    - "General Manager" position      -> admin
+    - Human Resources department      -> hr_staff
+    - everyone else                   -> employee
+  Employees from Payroll, Inventory, Supply, Accounting, Sales, Operations,
+  etc. always get the self-service "employee" role — department alone never
+  grants HR administration.
+
+  Passwords: NEW accounts get a random temporary credential written to a
+  restricted file (logs/hrm-temp-credentials-<timestamp>.txt, chmod 600).
+  Passwords are never printed to the console. Existing accounts keep their
+  current password — reset them via /hrm/me/password or the forgot-password
+  flow. Employees should change their temporary password after first login.
+
+  Idempotent: safe to re-run. Existing roles are updated to the mapped role
+  (except users already linked to a DIFFERENT employee, which are skipped
+  with a warning). Unrelated accounts (e.g. an unlinked admin) are untouched.
+
+  Usage: npm run hrm:accounts [-- --dry-run]
+*/
+import bcrypt from "bcrypt";
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import {
+  sequelize,
+  HRM_MODELS,
+  User,
+  Department,
+  Position,
+  Employee,
+} from "./index.js";
+
+const DRY_RUN = process.argv.includes("--dry-run");
+const here = path.dirname(fileURLToPath(import.meta.url));
+const DOMAIN = "rektabuild.local";
+
+const roleFor = (emp) => {
+  if (emp.position?.title === "General Manager") return "admin";
+  if (emp.department?.code === "HR") return "hr_staff";
+  return "employee";
+};
+
+const emailFor = (emp) =>
+  emp.email ||
+  `${emp.firstName}.${emp.lastName}@${DOMAIN}`.toLowerCase().replace(/\s+/g, "");
+
+const tempPassword = () => `Tmp-${crypto.randomBytes(8).toString("hex")}`;
+
+for (const m of HRM_MODELS) await m.sync();
+
+const employees = await Employee.findAll({
+  where: { isActive: true },
+  include: [
+    { model: Department, as: "department", attributes: ["id", "name", "code"] },
+    { model: Position, as: "position", attributes: ["id", "title"] },
+  ],
+  order: [["employeeNo", "ASC"]],
+});
+
+const created = [],
+  linked = [],
+  roleChanged = [],
+  skipped = [],
+  warnings = [];
+const credentials = [];
+const usedEmails = new Set();
+
+for (const emp of employees) {
+  const role = roleFor(emp);
+  const label = `${emp.employeeNo} ${emp.firstName} ${emp.lastName} (${emp.department?.name || "-"})`;
+
+  // 1) Already linked to a user account -> reuse it, don't create a duplicate.
+  let user = emp.userId ? await User.findByPk(emp.userId) : null;
+
+  // 2) Otherwise match by email.
+  if (!user) {
+    const email = emailFor(emp).toLowerCase();
+    if (usedEmails.has(email)) {
+      skipped.push(`${label}: duplicate email ${email}`);
+      continue;
+    }
+    usedEmails.add(email);
+    user = await User.findOne({ where: { email } });
+  }
+
+  if (user) {
+    // Guard: account already linked to a different employee record.
+    const linkedEmp = await Employee.findOne({
+      where: { userId: user.id },
+      attributes: ["id", "employeeNo"],
+    });
+    if (linkedEmp && linkedEmp.id !== emp.id) {
+      warnings.push(
+        `${label}: user ${user.email} already linked to ${linkedEmp.employeeNo}; skipped`,
+      );
+      continue;
+    }
+    if (emp.userId !== user.id) {
+      if (DRY_RUN) linked.push(`${label} -> ${user.email} (link)`);
+      else {
+        await emp.update({ userId: user.id });
+        linked.push(`${label} -> ${user.email}`);
+      }
+    }
+    if (user.role !== role) {
+      if (DRY_RUN)
+        roleChanged.push(`${user.email}: ${user.role} -> ${role}`);
+      else {
+        await user.update({ role });
+        roleChanged.push(`${user.email}: -> ${role}`);
+      }
+    }
+    continue;
+  }
+
+  // 3) No account exists -> create with a temporary credential.
+  const email = emailFor(emp).toLowerCase();
+  if (usedEmails.has(email)) {
+    skipped.push(`${label}: duplicate email ${email}`);
+    continue;
+  }
+  usedEmails.add(email);
+  const password = tempPassword();
+  if (DRY_RUN) {
+    created.push(`${label} -> ${email} (${role}) [temp password hidden]`);
+    continue;
+  }
+  const newUser = await User.create({
+    name: emp.fullName || `${emp.firstName} ${emp.lastName}`,
+    email,
+    password: await bcrypt.hash(password, 10),
+    role,
+  });
+  await emp.update({ userId: newUser.id });
+  created.push(`${label} -> ${email} (${role})`);
+  credentials.push(`${email}\t${password}`);
+}
+
+// Persist temporary credentials outside the web root, owner-only.
+if (!DRY_RUN && credentials.length) {
+  const dir = path.join(here, "..", "..", "logs");
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(
+    dir,
+    `hrm-temp-credentials-${new Date().toISOString().slice(0, 10)}.txt`,
+  );
+  fs.writeFileSync(
+    file,
+    [
+      "# Temporary HRM login credentials — distribute privately, then delete this file.",
+      "# Employees must change their password after first login (/hrm/me/password).",
+      "",
+      ...credentials,
+      "",
+    ].join("\n"),
+    { mode: 0o600 },
+  );
+  console.log(`Temporary credentials written to: ${file}`);
+}
+
+console.log(`\n${DRY_RUN ? "[DRY RUN] " : ""}Account provisioning summary`);
+console.log(`  employees scanned : ${employees.length}`);
+console.log(`  accounts created  : ${created.length}`);
+console.log(`  accounts linked   : ${linked.length}`);
+console.log(`  roles updated     : ${roleChanged.length}`);
+console.log(`  skipped           : ${skipped.length + warnings.length}`);
+for (const line of [...created, ...linked, ...roleChanged, ...skipped, ...warnings])
+  console.log(`   - ${line}`);
+
+await sequelize.close();
