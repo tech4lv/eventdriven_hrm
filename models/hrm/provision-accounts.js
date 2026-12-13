@@ -11,20 +11,21 @@
   self-service "employee" role — department or title alone never grants
   administrative access.
 
-  Passwords: NEW accounts get a random temporary credential written to a
-  restricted file (logs/hrm-temp-credentials-<timestamp>.txt, chmod 600).
-  Passwords are never printed to the console. Existing accounts keep their
-  current password — reset them via /hrm/me/password or the forgot-password
-  flow. Employees should change their temporary password after first login.
+  Passwords: NEW accounts get a temporary credential in a fixed demo
+  pattern — the account email itself (e.g. juan.delacruz@rektabuild.local).
+  Pass --reset to also reset the password of already-provisioned accounts
+  back to the email pattern. The credentials list is written to a
+  restricted file (logs/hrm-temp-credentials-<timestamp>.txt, chmod 600)
+  and never printed to the console. The standalone admin account is never
+  touched. Employees should change their password after first login.
 
   Idempotent: safe to re-run. Existing roles are updated to the mapped role
   (except users already linked to a DIFFERENT employee, which are skipped
   with a warning). Unrelated accounts (e.g. an unlinked admin) are untouched.
 
-  Usage: npm run hrm:accounts [-- --dry-run]
+  Usage: npm run hrm:accounts [-- --dry-run] [-- --reset]
 */
 import bcrypt from "bcrypt";
-import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -38,6 +39,7 @@ import {
 } from "./index.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
+const RESET = process.argv.includes("--reset");
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DOMAIN = "rektabuild.local";
 
@@ -50,7 +52,7 @@ const emailFor = (emp) =>
   emp.email ||
   `${emp.firstName}.${emp.lastName}@${DOMAIN}`.toLowerCase().replace(/\s+/g, "");
 
-const tempPassword = () => `Tmp-${crypto.randomBytes(8).toString("hex")}`;
+const tempPassword = (email) => email;
 
 for (const m of HRM_MODELS) await m.sync();
 
@@ -116,6 +118,14 @@ for (const emp of employees) {
         roleChanged.push(`${user.email}: -> ${role}`);
       }
     }
+    if (RESET) {
+      if (DRY_RUN) roleChanged.push(`${user.email}: password -> email pattern`);
+      else {
+        await user.update({ password: await bcrypt.hash(user.email, 10) });
+        credentials.push(`${user.email}\t${user.email}`);
+        roleChanged.push(`${user.email}: password reset`);
+      }
+    }
     continue;
   }
 
@@ -125,7 +135,7 @@ for (const emp of employees) {
     continue;
   }
   usedEmails.add(email);
-  const password = tempPassword();
+  const password = tempPassword(email);
   if (DRY_RUN) {
     created.push(`${label} -> ${email} (${role}) [temp password hidden]`);
     continue;
