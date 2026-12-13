@@ -11,10 +11,10 @@
   self-service "employee" role — department or title alone never grants
   administrative access.
 
-  Passwords: NEW accounts get a temporary credential in a fixed demo
-  pattern — the account email itself (e.g. juan.delacruz@rektabuild.local).
+  Passwords: accounts get a temporary credential in a fixed demo
+  pattern — Firstname@Lastname2024 (e.g. Maria@Santos2024).
   Pass --reset to also reset the password of already-provisioned accounts
-  back to the email pattern. The credentials list is written to a
+  back to the pattern. The credentials list is written to a
   restricted file (logs/hrm-temp-credentials-<timestamp>.txt, chmod 600)
   and never printed to the console. The standalone admin account is never
   touched. Employees should change their password after first login.
@@ -52,7 +52,8 @@ const emailFor = (emp) =>
   emp.email ||
   `${emp.firstName}.${emp.lastName}@${DOMAIN}`.toLowerCase().replace(/\s+/g, "");
 
-const tempPassword = (email) => email;
+const tempPassword = (emp) =>
+  `${emp.firstName}@${emp.lastName}2024`;
 
 for (const m of HRM_MODELS) await m.sync();
 
@@ -119,10 +120,11 @@ for (const emp of employees) {
       }
     }
     if (RESET) {
-      if (DRY_RUN) roleChanged.push(`${user.email}: password -> email pattern`);
+      const pw = tempPassword(emp);
+      if (DRY_RUN) roleChanged.push(`${user.email}: password -> ${pw}`);
       else {
-        await user.update({ password: await bcrypt.hash(user.email, 10) });
-        credentials.push(`${user.email}\t${user.email}`);
+        await user.update({ password: await bcrypt.hash(pw, 10) });
+        credentials.push(`${user.email}\t${pw}`);
         roleChanged.push(`${user.email}: password reset`);
       }
     }
@@ -135,7 +137,7 @@ for (const emp of employees) {
     continue;
   }
   usedEmails.add(email);
-  const password = tempPassword(email);
+  const password = tempPassword(emp);
   if (DRY_RUN) {
     created.push(`${label} -> ${email} (${role}) [temp password hidden]`);
     continue;
