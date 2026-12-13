@@ -1,13 +1,15 @@
 /*
   Provisions login accounts for active employees and links them via userId.
 
-  Role mapping (department/position based, NOT name-based):
-    - "General Manager" position      -> admin
-    - Human Resources department      -> hr_staff
-    - everyone else                   -> employee
-  Employees from Payroll, Inventory, Supply, Accounting, Sales, Operations,
-  etc. always get the self-service "employee" role — department alone never
-  grants HR administration.
+  Role mapping (position based, NOT department based):
+    - position title containing "HR" (HR Officer, HR Assistant, ...)
+                                    -> hr_staff
+    - everyone else                 -> employee
+  There is no employee-linked admin: the admin role stays on the standalone
+  admin account. Employees from Payroll, Inventory, Supply, Accounting,
+  Administration (non-HR), Sales, Operations, etc. always get the
+  self-service "employee" role — department or title alone never grants
+  administrative access.
 
   Passwords: NEW accounts get a random temporary credential written to a
   restricted file (logs/hrm-temp-credentials-<timestamp>.txt, chmod 600).
@@ -39,11 +41,10 @@ const DRY_RUN = process.argv.includes("--dry-run");
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DOMAIN = "rektabuild.local";
 
-const roleFor = (emp) => {
-  if (emp.position?.title === "General Manager") return "admin";
-  if (emp.department?.code === "HR") return "hr_staff";
-  return "employee";
-};
+const roleFor = (emp) =>
+  /\bHR\b|Human Resource/i.test(emp.position?.title || "")
+    ? "hr_staff"
+    : "employee";
 
 const emailFor = (emp) =>
   emp.email ||
@@ -78,17 +79,17 @@ for (const emp of employees) {
   let user = emp.userId ? await User.findByPk(emp.userId) : null;
 
   // 2) Otherwise match by email.
+  const email = emailFor(emp).toLowerCase();
   if (!user) {
-    const email = emailFor(emp).toLowerCase();
     if (usedEmails.has(email)) {
       skipped.push(`${label}: duplicate email ${email}`);
       continue;
     }
-    usedEmails.add(email);
     user = await User.findOne({ where: { email } });
   }
 
   if (user) {
+    usedEmails.add(email);
     // Guard: account already linked to a different employee record.
     const linkedEmp = await Employee.findOne({
       where: { userId: user.id },
@@ -119,7 +120,6 @@ for (const emp of employees) {
   }
 
   // 3) No account exists -> create with a temporary credential.
-  const email = emailFor(emp).toLowerCase();
   if (usedEmails.has(email)) {
     skipped.push(`${label}: duplicate email ${email}`);
     continue;
